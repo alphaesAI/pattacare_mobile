@@ -96,7 +96,7 @@ The screens marked "emulator" were photographed on an Android 16 emulator. The o
 
 Medplum's source (`packages/server/src/admin/invite.ts`, read on 13 December 2026) shows that an invite **does not change the password of a login that already exists**. The backend uses an invite in setup. So for a patient who forgot their password, a new code would be used up and the sign-in with the new password would fail. The stand-in Medplum does not show this.
 
-The app's "Forgot password" screen is ready, but the backend needs a real password reset first. This is approval A17. Until then, staff must not give a new code to a patient who has already set up the app.
+The app's "Forgot password" screen is ready. The backend fix was built in step [B7](b7-password-reset.md); real use waits for approval A17.
 
 ## Not done yet
 

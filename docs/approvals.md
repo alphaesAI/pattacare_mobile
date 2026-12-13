@@ -223,9 +223,9 @@ Server security problems are not listed here, because this repository is public.
 
 | | |
 | --- | --- |
-| **What** | 1. The process: the patient calls, staff check who they are (for example name, date of birth and surgery date), then give a new one-time code. 2. A backend change so that the new code really sets the new password on Medplum, through Medplum's password-reset function. |
+| **What** | 1. The process: the patient calls, staff check who they are (for example name, date of birth and surgery date), then give a new one-time code. 2. Allow the backend's Medplum account to set patient passwords with Medplum's `/admin/projects/setpassword`. The backend change is built (step B7) and tested against the stand-in. |
 | **Why** | Medplum's invite, which setup uses, does not change the password of a login that already exists. Without the change, a new code does not help a patient who forgot their password. Checking who is calling stops someone else from taking over the account. |
-| **What changes** | Code in this repository's backend, and the mobile backend's Medplum account may need permission to reset patient passwords. Staff need the written process. |
+| **What changes** | Nothing new on the server beyond approval A1 (the backend's project-admin account). The server's Medplum version must have `/admin/projects/setpassword`; this is checked read-only first. Staff need the written process. |
 | **Risk** | Medium. A reset given to the wrong person opens a patient's records. |
 | **How to undo** | Turn the reset off; patients then cannot recover a forgotten password |
 | **Until approved** | Staff must not give a new code to a patient who has already set up the app |

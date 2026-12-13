@@ -2,7 +2,8 @@
 
 It answers the calls the backend makes, following Medplum's documented behaviour:
 client-credentials tokens, /auth/login with PKCE, the authorization-code and refresh-token
-grants, the invite API, Patient and Task search, Task create and update with If-Match,
+grants, the invite API (which, like Medplum's, never changes the password of an existing
+login), /admin/projects/setpassword, Patient and Task search, Task create and update with If-Match,
 /auth/me and /oauth2/logout.
 
 With a patient's token it also answers MedicationRequest and MedicationAdministration calls,
@@ -59,6 +60,7 @@ class FakeMedplum:
     observations: dict[str, dict[str, Any]] = field(default_factory=dict)
     users: dict[str, dict[str, str]] = field(default_factory=dict)  # email -> password, patient
     invites: list[dict[str, Any]] = field(default_factory=list)
+    password_sets: list[str] = field(default_factory=list)  # emails, in call order
     calls: list[str] = field(default_factory=list)
     down: bool = False
     rate_limited: bool = False
@@ -187,6 +189,8 @@ class FakeMedplum:
             return outcome(401, "Unauthorized")
         if method == "POST" and path == f"/admin/projects/{PROJECT_ID}/invite":
             return self._invite(request)
+        if method == "POST" and path == "/admin/projects/setpassword":
+            return self._set_password(request)
         if method == "GET" and path == "/fhir/R4/Patient":
             return self._search_patients(request)
         if method == "GET" and path == "/fhir/R4/Task":
@@ -290,12 +294,19 @@ class FakeMedplum:
         body = json.loads(request.content)
         self.invites.append(body)
         password = body.get("password", "")
-        if len(password) < 8:
-            return outcome(400, "Password must be at least 8 characters")
-        if password in BREACHED_PASSWORDS:
-            return outcome(400, "Password found in breach database")
         profile = body["membership"]["profile"]["reference"]
-        self.users[body["email"]] = {"password": password, "profile": profile}
+        # Medplum's invite only uses the password for a new login. An existing login keeps
+        # its old password, and the new one is not even checked
+        # (packages/server/src/admin/invite.ts, read 13 December 2026).
+        existing = self.users.get(body["email"])
+        if existing is None:
+            if len(password) < 8:
+                return outcome(400, "Password must be at least 8 characters")
+            if password in BREACHED_PASSWORDS:
+                return outcome(400, "Password found in breach database")
+            self.users[body["email"]] = {"password": password, "profile": profile}
+        elif existing["profile"] != profile:
+            return outcome(409, "User is already a member of this project with a different profile")
         return httpx2.Response(
             200,
             json={
@@ -304,6 +315,25 @@ class FakeMedplum:
                 "profile": {"reference": profile},
             },
         )
+
+    def _set_password(self, request: httpx2.Request) -> httpx2.Response:
+        """Like Medplum's project-admin setpassword: no email, and every sign-in of that
+        user ends (Medplum revokes all of the user's logins)."""
+        body = json.loads(request.content)
+        self.password_sets.append(body.get("email", ""))
+        user = self.users.get(body.get("email", ""))
+        if user is None:
+            return outcome(400, "User not found")
+        password = body.get("password", "")
+        if len(password) < 8:
+            return outcome(400, "Password must be at least 8 characters")
+        if password in BREACHED_PASSWORDS:
+            return outcome(400, "Password found in breach database")
+        user["password"] = password
+        for store in (self._access, self._refresh):
+            for token in [t for t, p in store.items() if p == user["profile"]]:
+                del store[token]
+        return httpx2.Response(200, json={"resourceType": "OperationOutcome", "issue": []})
 
     # ------------------------------------------------------------------ FHIR
 

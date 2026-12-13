@@ -30,7 +30,7 @@ Option 1, chosen by the user.
 4. **Sign-in.** The patient enters MRN and password. The backend checks its own lock, then signs in to Medplum with the authorization-code flow and PKCE, and returns the patient's own tokens to the app.
 5. **Using the app.** Each request carries the patient's token. The backend passes it to Medplum, and Medplum's access rule allows only that patient's records.
 6. **Staying signed in.** Tokens are kept in Android's encrypted storage and renewed automatically. Sign-out ends the session in Medplum as well.
-7. **Forgot password.** Staff give a new one-time code, and the patient sets a new password.
+7. **Forgot password.** Staff check who is calling, then give a new one-time code, and the patient sets a new password the same way as at first setup. Because Medplum's invite never changes an existing login's password, the backend always sets the password with Medplum's `/admin/projects/setpassword` after the invite (step B7, 13 December 2026). This also ends the patient's sign-ins on other phones.
 8. **Leaving the programme.** Staff remove the patient's access.
 
 The backend's own Medplum account is used only to create patient logins and one-time codes. It stays on the server, never in the app.
@@ -47,4 +47,5 @@ The backend's own Medplum account is used only to create patient logins and one-
 ## Consequences and risks
 
 - **Rate limit.** Medplum allows 5 sign-ins per minute per IP address and has no account lock. All patients sign in through the backend, so Medplum sees one IP for all of them. The backend therefore needs its own per-MRN lock, and Medplum's limit for the backend must be reviewed before real use.
-- **To verify on the server:** that the invite can change the password of an existing login (needed for "forgot password"), whether refresh tokens are replaced on each use, and that Medplum accepts the internal email format.
+- **Answered from Medplum's source (13 December 2026):** the invite cannot change the password of an existing login; `/admin/projects/setpassword` is used instead (step B7).
+- **To verify on the server:** that its Medplum version has `/admin/projects/setpassword`, whether refresh tokens are replaced on each use, and that Medplum accepts the internal email format.

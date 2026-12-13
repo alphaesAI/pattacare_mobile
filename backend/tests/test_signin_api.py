@@ -224,6 +224,75 @@ def test_a_lock_on_one_mrn_does_not_affect_another(
     assert login(signin_client, mrn="MEENA-002").status_code == 200
 
 
+# ------------------------------------------------------------------ forgotten password
+
+NEW_PASSWORD = "quiet evening river"
+
+
+@pytest.mark.usefixtures("activated")
+def test_a_new_code_resets_a_forgotten_password(
+    signin_client: TestClient, fake: FakeMedplum
+) -> None:
+    response = activate(signin_client, issue_code(fake), password=NEW_PASSWORD)
+
+    assert response.status_code == 200
+    assert response.json()["access_token"]
+    assert login(signin_client, password=NEW_PASSWORD).status_code == 200
+    assert login(signin_client).status_code == 401
+
+
+@pytest.mark.usefixtures("activated")
+def test_a_reset_ends_the_sign_ins_on_other_phones(
+    signin_client: TestClient, fake: FakeMedplum
+) -> None:
+    old_phone = login(signin_client).json()
+
+    assert activate(signin_client, issue_code(fake), password=NEW_PASSWORD).status_code == 200
+
+    headers = {"Authorization": f"Bearer {old_phone['access_token']}"}
+    assert signin_client.get("/v1/me", headers=headers).status_code == 401
+    refresh = signin_client.post(
+        "/v1/auth/refresh", json={"refresh_token": old_phone["refresh_token"]}
+    )
+    assert refresh.status_code == 401
+
+
+@pytest.mark.usefixtures("activated")
+def test_a_leaked_password_on_reset_keeps_the_code_and_the_old_password(
+    signin_client: TestClient, fake: FakeMedplum
+) -> None:
+    code = issue_code(fake)
+    reset_task = next(t for t in fake.tasks.values() if t["status"] == "requested")
+
+    response = activate(signin_client, code, password="password123")
+
+    assert response.status_code == 422
+    assert error_code(response) == "password_not_allowed"
+    assert reset_task["status"] == "requested"
+    assert login(signin_client).status_code == 200
+    assert activate(signin_client, code, password=NEW_PASSWORD).status_code == 200
+
+
+@pytest.mark.usefixtures("activated")
+def test_a_reset_code_works_only_once(signin_client: TestClient, fake: FakeMedplum) -> None:
+    code = issue_code(fake)
+    assert activate(signin_client, code, password=NEW_PASSWORD).status_code == 200
+
+    again = activate(signin_client, code, password="another fresh password")
+
+    assert again.status_code == 401
+    assert login(signin_client, password=NEW_PASSWORD).status_code == 200
+
+
+def test_first_setup_also_sets_the_password_directly(
+    signin_client: TestClient, fake: FakeMedplum, patient_id: str
+) -> None:
+    """One path for first setup and reset, so both are tested the same way."""
+    assert activate(signin_client, issue_code(fake)).status_code == 200
+
+    assert len(fake.password_sets) == 1
+
+
 # ------------------------------------------------------------------ staying signed in, signing out
 
 

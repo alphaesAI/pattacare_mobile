@@ -37,7 +37,8 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
 | [B6](steps/b6-daily-checkin.md) | Daily check-in with A2UI cards | Done against stand-ins; real use waits for approval |
 | [A0](steps/a0-android-setup.md) | Android project setup: modules, theme, bottom bar, security settings, checks | Done |
-| [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in; password reset needs a backend change (A17) |
+| [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in |
+| [B7](steps/b7-password-reset.md) | Password reset: a new code sets a new password | Done against the stand-in; real use waits for approval A17 |
 
 ## Rules for these documents
 

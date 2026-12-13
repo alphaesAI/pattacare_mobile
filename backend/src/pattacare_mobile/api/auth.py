@@ -87,7 +87,10 @@ Service = Annotated[AuthService, Depends(get_auth_service)]
 
 @router.post("/auth/activate", dependencies=[Depends(_ip_limit)])
 async def activate(body: ActivateRequest, service: Service) -> TokenResponse:
-    """First time only: hospital number + one-time code + new password. Returns tokens."""
+    """Hospital number + one-time code + new password. Returns tokens.
+
+    Used for the first setup, and again with a new code when a patient forgot their password.
+    """
     try:
         tokens = await guarded(lambda: service.activate(body.mrn, body.code, body.password))
     except PasswordNotAllowedError as exc:

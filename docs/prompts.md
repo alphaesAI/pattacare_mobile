@@ -446,3 +446,45 @@ can you start where you stopped
 ```text
 ok commit it and push with same PAT
 ```
+
+### 69. 22:45
+
+```text
+check CI
+```
+
+### 70. 22:46
+
+```text
+ok explain the design of the backend password reset
+```
+
+### 71. 22:46
+
+```text
+ok explain the design of the backend password reset
+```
+
+### 72. 22:52
+
+```text
+ok start the backend password reset
+```
+
+### 73. 22:53
+
+```text
+can you start where you stopped
+```
+
+### 74. 22:59
+
+```text
+can you start where you stopped
+```
+
+### 75. 23:01
+
+```text
+ok commit it and push with same PAT
+```

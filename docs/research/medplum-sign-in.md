@@ -26,7 +26,7 @@
 To check against the real server, with approval:
 
 - **Most important:** that the invite links the new login to the **existing** Patient record (sent as `membership.profile`) instead of creating a second Patient. If not, the backend must use another documented way to link them.
-- Whether an invite with `password` changes the password of an **existing** login. Needed for "forgot password".
+- ~~Whether an invite with `password` changes the password of an **existing** login.~~ Answered from the source on 13 December 2026: it does not. The backend uses `/admin/projects/setpassword` (step B7). Still to check: that the server's version has that endpoint.
 - Whether refresh tokens are **replaced on each use** (rotation).
 - That Medplum accepts the internal email format.
 - How Medplum's per-IP login limit behaves when all patients sign in through one backend.

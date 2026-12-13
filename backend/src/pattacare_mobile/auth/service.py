@@ -168,7 +168,12 @@ class AuthService:
     # ------------------------------------------------------------ activation (patient)
 
     async def activate(self, mrn: str, code: str, password: str) -> Tokens:
-        """Check the one-time code, create the patient's login with their password, sign in."""
+        """Check the one-time code, set the patient's password, sign in.
+
+        The same path serves the first setup and a forgotten password. The invite creates the
+        login (or keeps the one that exists), and `set_password` then always sets the
+        password, because Medplum's invite never changes an existing login's password.
+        """
         problem = codes.password_problem(password)
         if problem:
             raise PasswordNotAllowedError(problem)
@@ -206,6 +211,7 @@ class AuthService:
             await self._medplum.invite_patient(
                 patient=patient, email=email, password=password, access_policy_id=self._policy_id
             )
+            await self._medplum.set_password(email=email, password=password)
         except PasswordRejectedError as exc:
             await self._reopen(task)
             raise PasswordNotAllowedError(
@@ -215,9 +221,9 @@ class AuthService:
             await self._reopen(task)
             raise
 
-        await self._close(task, "completed", "Used to activate the app", ignore_conflict=True)
+        await self._close(task, "completed", "Used to set the app password", ignore_conflict=True)
         self._lock.reset(normalized_mrn)
-        logger.info("Patient app activated")
+        logger.info("Patient app password set")
         return await self._medplum.login(email, password)
 
     # ------------------------------------------------------------ sign-in (patient)

@@ -260,6 +260,21 @@ class MedplumClient:
             raise PasswordRejectedError("Medplum refused the password", 400)
         self._expect(response, 200, 201)
 
+    async def set_password(self, *, email: str, password: str) -> None:
+        """Set a new password for an existing login in this project. Sends no email.
+
+        Medplum's invite never changes the password of a login that already exists, so this
+        is what makes a new code work for a patient who forgot their password. Medplum also
+        refuses passwords found in data leaks here, and ends all of that user's other
+        sign-ins. Needs a project admin client (`/admin/projects/setpassword`).
+        """
+        response = await self._admin(
+            "POST", "admin/projects/setpassword", json={"email": email, "password": password}
+        )
+        if response.status_code == 400 and "password" in _outcome_text(response):
+            raise PasswordRejectedError("Medplum refused the password", 400)
+        self._expect(response, 200)
+
     async def login(self, email: str, password: str) -> Tokens:
         """Sign a patient in: /auth/login with PKCE, then exchange the code for tokens."""
         verifier, challenge = _pkce_pair()
