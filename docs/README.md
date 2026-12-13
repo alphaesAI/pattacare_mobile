@@ -8,6 +8,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [decisions/](decisions/) | One file per important decision: the problem, the options, the choice and why (Architecture Decision Records) |
 | [research/](research/) | What we read before deciding, with sources |
 | [steps/](steps/) | One file per step: what was done, why, how, the checks and the result |
+| [main-system-api.md](main-system-api.md) | The check-in API the main PattaCare system is asked to provide (proposal) |
 | [approvals.md](approvals.md) | Everything that needs management's approval, step by step, with its status |
 | [prompts.md](prompts.md) | The user's instructions, word for word, in order |
 
@@ -21,6 +22,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [0004](decisions/0004-patient-sign-in-with-medplum-accounts.md) | Patient sign-in with MRN and password, passwords kept by Medplum | Accepted |
 | [0005](decisions/0005-first-devices-and-how-readings-arrive.md) | First devices: BP, oxygen with pulse, and weight, by manual entry and Health Connect | Accepted |
 | [0006](decisions/0006-backend-first-tested-against-a-stand-in.md) | Backend first, tested against a stand-in Medplum until server changes are approved | Accepted |
+| [0007](decisions/0007-checkin-scored-by-the-main-system.md) | The check-in is asked and scored by the main PattaCare system | Accepted |
 
 ## Steps
 
@@ -31,6 +33,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; real Medplum connection waits for approval |
 | [B4](steps/b4-medicines.md) | Medicines: prescriptions, today's doses, taken or skipped, undo | Done against the stand-in; real use waits for approval |
 | [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
+| [B6](steps/b6-daily-checkin.md) | Daily check-in with A2UI cards | Done against stand-ins; real use waits for approval |
 
 ## Rules for these documents
 

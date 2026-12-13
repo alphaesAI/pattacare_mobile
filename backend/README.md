@@ -9,7 +9,7 @@ It will handle:
 - **Readings:** blood pressure, oxygen saturation with pulse, and weight, saved as `Observation` records.
 - **Check-in:** the day's recovery questions as A2UI cards, with the answers saved as a `QuestionnaireResponse`.
 
-Built so far: the service, a health check, patient sign-in, medicines and device readings. Check-in comes next.
+Built so far: the service, a health check, patient sign-in, medicines, device readings and the daily check-in.
 
 ## Sign-in endpoints
 
@@ -47,6 +47,15 @@ All need `Authorization: Bearer <access token>` and use the patient's own token 
 | `DELETE /v1/readings/{id}` | Delete a wrong typed reading within 10 minutes |
 
 Readings are FHIR vital-sign `Observation`s with LOINC codes. Impossible values are refused. Values outside the usual range are saved, marked high or low, and answered with "This is outside the usual range. Your care team will see it." The high/low ranges are a draft until a doctor confirms them.
+
+## Check-in endpoints
+
+All need `Authorization: Bearer <access token>`. The questions and the scoring belong to the main PattaCare system, reached through its check-in API ([docs/main-system-api.md](../docs/main-system-api.md)).
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /v1/checkin/today` | `state`: `ready` with one A2UI 1.0 message holding today's cards, or `done`, `none` or `unavailable` with a message |
+| `POST /v1/checkin` | `checkin_id` (from today), a one-time `submission_id` made by the phone, and the `answers`. Says `received` only when the main system saved it. Sending again saves once. |
 
 ## Give a patient a one-time code
 
@@ -114,6 +123,8 @@ All settings are environment variables starting with `PATTACARE_`. `.env.example
 | `PATTACARE_READING_MANUAL_MAX_AGE_DAYS` | `7` | How old a typed reading may be |
 | `PATTACARE_READING_SYNC_MAX_AGE_DAYS` | `30` | How old a Health Connect reading may be |
 | `PATTACARE_READING_DELETE_MINUTES` | `10` | Minutes after saving that a typed reading may be deleted |
+| `PATTACARE_MAIN_API_BASE_URL` / `PATTACARE_MAIN_API_KEY` | none | The main PattaCare system's check-in API and the backend's key for it (at least 32 characters). Without them the check-in answers 503. |
+| `PATTACARE_MAIN_API_TIMEOUT_SECONDS` | `10` | How long to wait for the main system |
 
 Without the Medplum and sign-in settings the service starts, but sign-in answers 503. In production every one of them is required, and the service refuses to start without them.
 

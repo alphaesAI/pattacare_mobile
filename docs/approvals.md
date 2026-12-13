@@ -21,6 +21,9 @@ Server security problems are not listed here, because this repository is public.
 | A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Waiting |
 | A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Waiting |
 | A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Waiting |
+| A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Waiting |
+| A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Waiting |
+| A14 | B6 Check-in | A doctor approves what the app shows after a high-risk check-in, and the pulse and drain limits | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -149,4 +152,39 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, not in this repository. The "very high/low" alert limits need a doctor (as in A10). |
 | **Risk** | Medium. Too many alerts are ignored; too few miss problems. |
 | **How to undo** | Turn the alert rule off |
+| **Status** | Waiting |
+
+## Step B6: daily check-in
+
+### A12. A check-in API in the main PattaCare backend
+
+| | |
+| --- | --- |
+| **What** | Two server-to-server calls in the main PattaCare backend: "today's questions for this patient" and "score and save this check-in". The full description is in [main-system-api.md](main-system-api.md). |
+| **Why** | The main system owns the questions and the rule engine. With this API, app and WhatsApp check-ins are asked and scored the same way, and alerts work the same (decision 0007). |
+| **What changes** | Code in the main PattaCare project, plus one new secret key shared by the two backends |
+| **Risk** | Medium. The API can save check-ins for any patient, so the key must stay on the servers and the address must not be reachable from the internet. |
+| **How to undo** | Turn the API off or replace the key. The app then says the check-in is not available. |
+| **Status** | Waiting |
+
+### A13. No WhatsApp check-in for app users
+
+| | |
+| --- | --- |
+| **What** | In the main PattaCare system, do not send the daily WhatsApp check-in link to patients who use the app |
+| **Why** | Two check-in requests a day confuse patients and can give two scores for one day |
+| **What changes** | Code in the main PattaCare project |
+| **Risk** | Medium. A patient who stops using the app, or whose check-in the app cannot show, must get the WhatsApp link again. |
+| **How to undo** | Turn the rule off |
+| **Status** | Waiting |
+
+### A14. What the app shows after a high-risk check-in
+
+| | |
+| --- | --- |
+| **What** | A doctor approves what the patient sees after a high-risk check-in, for example "Please call the hospital now" with a call button. The doctor also confirms the limits that catch typing mistakes for pulse (20 to 250) and drain output (0 to 5000 mL). |
+| **Why** | These are medical decisions. Until approved, every patient sees the same message: "Received. Your care team will review your answers. If you feel very unwell, call the hospital." |
+| **What changes** | Nothing on the server. The approved wording goes into the backend and the app. |
+| **Risk** | Medium if wrong |
+| **How to undo** | Change the wording |
 | **Status** | Waiting |

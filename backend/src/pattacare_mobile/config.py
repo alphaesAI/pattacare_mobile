@@ -67,6 +67,12 @@ class Settings(BaseSettings):
     # How long after recording an answer the patient may undo it.
     dose_undo_minutes: int = Field(default=10, ge=0, le=24 * 60)
 
+    # ---- Main PattaCare system (check-in questions and scoring) ----
+    # Its server-to-server check-in API. Without these, the check-in answers 503.
+    main_api_base_url: str | None = None
+    main_api_key: SecretStr | None = None
+    main_api_timeout_seconds: float = Field(default=10.0, gt=0, le=60)
+
     # ---- Readings ----
     # How old a reading may be when it arrives: typed in, or synced from Health Connect.
     reading_manual_max_age_days: int = Field(default=7, ge=1, le=365)
@@ -82,6 +88,10 @@ class Settings(BaseSettings):
     @property
     def timezone(self) -> ZoneInfo:
         return ZoneInfo(self.hospital_timezone)
+
+    @property
+    def checkin_configured(self) -> bool:
+        return bool(self.main_api_base_url and self.main_api_key)
 
     @property
     def medplum_configured(self) -> bool:
@@ -108,6 +118,13 @@ class Settings(BaseSettings):
             ZoneInfo(self.hospital_timezone)
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError("hospital_timezone must be an IANA time zone") from exc
+        if self.main_api_base_url and not self.main_api_base_url.startswith("https://"):
+            local = self.main_api_base_url.startswith(("http://localhost", "http://127.0.0.1"))
+            if self.environment is Environment.PRODUCTION or not local:
+                raise ValueError("main_api_base_url must use https (http only for localhost)")
+        main_key = self.main_api_key
+        if main_key is not None and len(main_key.get_secret_value()) < 32:
+            raise ValueError("main_api_key must be at least 32 characters")
         key = self.activation_code_key
         if key is not None and len(key.get_secret_value()) < 32:
             raise ValueError("activation_code_key must be at least 32 characters")

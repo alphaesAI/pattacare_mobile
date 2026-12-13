@@ -9,12 +9,14 @@ import httpx2
 from fastapi import FastAPI
 
 from . import __version__
-from .api import auth, health, medicines, readings
+from .api import auth, checkin, health, medicines, readings
 from .auth.limiter import RateLimit
 from .auth.service import AuthService
+from .checkin.service import CheckInService
 from .config import Settings, get_settings
 from .errors import register_error_handlers
 from .log_config import configure_logging
+from .mainsystem.client import MainSystemClient
 from .medicines.service import MedicineService
 from .medplum.client import MedplumClient
 from .medplum.factory import build_medplum_client
@@ -28,16 +30,19 @@ def create_app(
     settings: Settings | None = None,
     *,
     medplum_transport: httpx2.AsyncBaseTransport | None = None,
+    main_transport: httpx2.AsyncBaseTransport | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> FastAPI:
-    """Build the app. Tests pass `medplum_transport` to answer Medplum calls with a stand-in,
-    and `now` to control the clock."""
+    """Build the app. Tests pass `medplum_transport` and `main_transport` to answer Medplum
+    and main-system calls with stand-ins, and `now` to control the clock."""
     settings = settings or get_settings()
     configure_logging(settings.log_level)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         medplum: MedplumClient | None = None
+        main: MainSystemClient | None = None
+        app.state.checkin_service = None
         if settings.medplum_configured:
             medplum = build_medplum_client(settings, medplum_transport)
             app.state.auth_service = AuthService(settings, medplum)
@@ -47,6 +52,18 @@ def create_app(
             app.state.reading_service = ReadingService(
                 settings, medplum, app.state.auth_service, now
             )
+            if settings.checkin_configured:
+                main = MainSystemClient(
+                    base_url=str(settings.main_api_base_url),
+                    api_key=settings.main_api_key.get_secret_value()
+                    if settings.main_api_key
+                    else "",
+                    timeout_seconds=settings.main_api_timeout_seconds,
+                    transport=main_transport,
+                )
+                app.state.checkin_service = CheckInService(main, app.state.auth_service, now)
+            else:
+                logger.warning("The main system is not configured; the check-in answers 503")
         else:
             app.state.auth_service = None
             app.state.medicine_service = None
@@ -57,6 +74,8 @@ def create_app(
         finally:
             if medplum is not None:
                 await medplum.aclose()
+            if main is not None:
+                await main.aclose()
 
     docs = settings.api_docs_enabled
     app = FastAPI(
@@ -75,6 +94,7 @@ def create_app(
     app.include_router(auth.router)
     app.include_router(medicines.router)
     app.include_router(readings.router)
+    app.include_router(checkin.router)
     return app
 
 

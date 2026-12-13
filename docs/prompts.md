@@ -326,3 +326,21 @@ ok the four suggestions are fine, start step B5
 ```text
 ok commit it and push with same PAT
 ```
+
+### 49. 18:19
+
+```text
+ok explain the design of step B6 check-in
+```
+
+### 50. 18:22
+
+```text
+ok the four suggestions are fine, start step B6
+```
+
+### 51. 18:29
+
+```text
+ok commit it and push with same PAT
+```
