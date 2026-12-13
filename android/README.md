@@ -1,7 +1,37 @@
 # Pattacare Android app
 
-Native Android app for patients, written in Kotlin with Jetpack Compose and Material 3.
+Native Android app for patients, written in Kotlin with Jetpack Compose and Material 3. Screens: Today, Medicines, Readings, Check-in and Profile. See [step A0](../docs/steps/a0-android-setup.md) and [decision 0008](../docs/decisions/0008-android-app-structure.md).
 
-Screens: Today, Medicines, Readings, Check-in and Profile.
+## Modules
 
-Not built yet. The backend comes first. Build and run instructions will be added with the first code.
+| Module | What it holds |
+| --- | --- |
+| `app` | Start screen, navigation, screens |
+| `core/designsystem` | Colours, themes, text styles, logo |
+| `core/model` | Shared data types |
+| `core/network` | The connection to the mobile backend |
+| `core/data` | Repositories |
+
+## What you need
+
+- JDK 21
+- The Android SDK with platform `android-37.2` (`sdkmanager "platforms;android-37.2"`)
+- A `local.properties` file with `sdk.dir=/path/to/Android/Sdk`. Git ignores it.
+
+## Commands
+
+Run from this folder:
+
+```bash
+./gradlew spotlessApply      # format the code
+./gradlew spotlessCheck lint test assembleDebug   # the same checks as GitHub
+./gradlew installDebug       # install on a running emulator or phone
+```
+
+Debug builds talk to the mobile backend on the computer running the emulator, at `http://10.0.2.2:8010/`. Start the backend first (see [backend/README.md](../backend/README.md)).
+
+Release builds need the backend's https address:
+
+```bash
+./gradlew assembleRelease -Ppattacare.apiBaseUrl=https://your-backend/
+```

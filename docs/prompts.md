@@ -344,3 +344,27 @@ ok the four suggestions are fine, start step B6
 ```text
 ok commit it and push with same PAT
 ```
+
+### 52. 18:38
+
+```text
+ok explain the design of step A0 android setup
+```
+
+### 53. 18:46
+
+```text
+ok the four suggestions are fine, start step A0
+```
+
+### 54. 18:55
+
+```text
+can you start where you stopped
+```
+
+### 55. 19:39
+
+```text
+can you start where you stopped
+```

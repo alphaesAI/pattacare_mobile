@@ -1,0 +1,35 @@
+package com.pattacare.patient.ui.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.model.ServerStatus
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed interface ConnectionState {
+    data object Checking : ConnectionState
+
+    data class Known(val status: ServerStatus) : ConnectionState
+}
+
+@HiltViewModel
+class ProfileViewModel
+@Inject
+constructor(private val server: ServerRepository) : ViewModel() {
+    private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Checking)
+    val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
+
+    init {
+        check()
+    }
+
+    fun check() {
+        _connection.value = ConnectionState.Checking
+        viewModelScope.launch { _connection.value = ConnectionState.Known(server.status()) }
+    }
+}

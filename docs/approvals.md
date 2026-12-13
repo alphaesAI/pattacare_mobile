@@ -24,6 +24,7 @@ Server security problems are not listed here, because this repository is public.
 | A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Waiting |
 | A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Waiting |
 | A14 | B6 Check-in | A doctor approves what the app shows after a high-risk check-in, and the pulse and drain limits | Waiting |
+| A15 | A0 Android setup | A Google Play developer account and the app's signing key | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -187,4 +188,18 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Nothing on the server. The approved wording goes into the backend and the app. |
 | **Risk** | Medium if wrong |
 | **How to undo** | Change the wording |
+| **Status** | Waiting |
+
+## Step A0: Android project setup
+
+### A15. Google Play account and the app's signing key
+
+| | |
+| --- | --- |
+| **What** | A Google Play developer account in the company's name, and a decision on who keeps the app's signing key. The app ID is `com.pattacare.patient`. |
+| **Why** | Patients can only install updates of an app signed with the same key. A lost key means a new app that every patient must install again. A key in the wrong hands lets someone publish a fake update. |
+| **What changes** | Nothing on any server. A new account at Google, and a key kept safely outside this repository. Google Play App Signing is recommended: Google keeps the final key, and the company keeps an upload key that can be replaced if lost. |
+| **Risk** | High if the key leaks or is lost. It is never stored in this repository. |
+| **How to undo** | Before the first release, everything can still be changed. After it, the app ID cannot change, and the upload key can only be replaced through Google. |
+| **When needed** | Before the first test release to real phones. Not needed for building and testing on emulators. |
 | **Status** | Waiting |

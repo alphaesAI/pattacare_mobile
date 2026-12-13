@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pattacare</string>
+
+    <string name="tab_today">Today</string>
+    <string name="tab_medicines">Medicines</string>
+    <string name="tab_readings">Readings</string>
+    <string name="tab_checkin">Check-in</string>
+    <string name="tab_profile">Profile</string>
+
+    <string name="today_coming">Your day at a glance will appear here: doses due, today\'s check-in and your latest readings.</string>
+    <string name="medicines_coming">Your medicines and reminders will appear here.</string>
+    <string name="readings_coming">Your blood pressure, oxygen, pulse and weight readings will appear here.</string>
+    <string name="checkin_coming">Your daily recovery check-in will appear here.</string>
+
+    <string name="profile_app_version">App version %1$s</string>
+    <string name="profile_server_checking">Checking the connection…</string>
+    <string name="profile_server_online">Connected to Pattacare (version %1$s)</string>
+    <string name="profile_server_offline">Not connected. Check your internet connection.</string>
+    <string name="profile_server_retry">Try again</string>
+</resources>
