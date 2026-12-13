@@ -1,0 +1,52 @@
+# ---- Secrets: never commit ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+secrets.properties
+local.properties
+
+# ---- Patient data and database dumps ----
+*.sql
+*.sql.gz
+*.dump
+
+# ---- Python (backend) ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# ---- Android / Gradle ----
+.gradle/
+.kotlin/
+**/build/
+captures/
+*.apk
+*.aab
+*.ap_
+*.hprof
+.externalNativeBuild/
+.cxx/
+
+# ---- IDEs and OS ----
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
