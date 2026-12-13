@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pattacare.patient.core.designsystem.theme.PattacareTheme
+import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.ServerStatus
 import com.pattacare.patient.ui.common.ComingSoonScreen
 import com.pattacare.patient.ui.profile.ConnectionState
@@ -24,7 +25,7 @@ import com.pattacare.patient.R as AppR
 
 /** Screen tests on the JVM with Robolectric, so they run on every build without a phone. */
 @RunWith(AndroidJUnit4::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class ScreensTest {
     @get:Rule
     val compose = createComposeRule()
@@ -43,10 +44,14 @@ class ScreensTest {
     fun `offline shows a message and a try again button that works`() {
         var retries = 0
         compose.setContent {
-            PattacareTheme { ProfileContent(ConnectionState.Known(ServerStatus.Offline), onRetry = { retries++ }) }
+            PattacareTheme {
+                ProfileContent(null, ConnectionState.Known(ServerStatus.Offline), onRetry = {
+                    retries++
+                }, onSignOut = {})
+            }
         }
 
-        compose.onNodeWithText("Not connected. Check your internet connection.").assertIsDisplayed()
+        compose.onNodeWithText("Not connected").assertIsDisplayed()
         compose.onNodeWithText("Try again").performClick()
         assertEquals(1, retries)
     }
@@ -54,10 +59,12 @@ class ScreensTest {
     @Test
     fun `online shows the server version and no button`() {
         compose.setContent {
-            PattacareTheme { ProfileContent(ConnectionState.Known(ServerStatus.Online("0.1.0")), onRetry = {}) }
+            PattacareTheme {
+                ProfileContent(null, ConnectionState.Known(ServerStatus.Online("0.1.0")), onRetry = {}, onSignOut = {})
+            }
         }
 
-        compose.onNodeWithText("Connected to Pattacare (version 0.1.0)").assertIsDisplayed()
+        compose.onNodeWithText("Connected (0.1.0)").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithText("Try again").fetchSemanticsNodes().size)
     }
 
@@ -72,5 +79,33 @@ class ScreensTest {
             button.performClick()
             button.assertIsSelected()
         }
+    }
+
+    @Test
+    fun `the profile shows the patient, and sign out asks first`() {
+        var signedOut = 0
+        compose.setContent {
+            PattacareTheme {
+                ProfileContent(
+                    Patient("p1", "Test Patient", "TEST-0001"),
+                    ConnectionState.Known(ServerStatus.Online("0.1.0")),
+                    onRetry = {},
+                    onSignOut = { signedOut++ },
+                )
+            }
+        }
+
+        compose.onNodeWithText("Test Patient").assertIsDisplayed()
+        compose.onNodeWithText("Hospital number TEST-0001").assertIsDisplayed()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onNodeWithText("Sign out of Pattacare?").assertIsDisplayed()
+        assertEquals(0, signedOut)
+
+        compose.onNodeWithText("Stay signed in").performClick()
+        assertEquals(0, compose.onAllNodesWithText("Sign out of Pattacare?").fetchSemanticsNodes().size)
+
+        compose.onNodeWithText("Sign out").performClick()
+        compose.onAllNodesWithText("Sign out")[1].performClick()
+        assertEquals(1, signedOut)
     }
 }

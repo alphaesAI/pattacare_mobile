@@ -17,6 +17,13 @@ require(releaseApiBaseUrl.startsWith("https://") && releaseApiBaseUrl.endsWith("
     "pattacare.apiBaseUrl must start with https:// and end with /"
 }
 
+/**
+ * The hospital's phone number for "Call the hospital", for example -Ppattacare.hospitalPhone=+91...
+ * Until it is given, the call buttons are hidden.
+ */
+val hospitalPhone: String = providers.gradleProperty("pattacare.hospitalPhone").getOrElse("")
+require(hospitalPhone.all { it.isDigit() || it == '+' }) { "pattacare.hospitalPhone may hold only digits and +" }
+
 android {
     namespace = "com.pattacare.patient"
     compileSdk {
@@ -46,6 +53,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "HOSPITAL_PHONE", "\"$hospitalPhone\"")
     }
 
     buildTypes {
@@ -88,6 +96,7 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:network"))
     implementation(project(":core:data"))
+    implementation(project(":feature:signin"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

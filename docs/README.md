@@ -24,6 +24,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [0006](decisions/0006-backend-first-tested-against-a-stand-in.md) | Backend first, tested against a stand-in Medplum until server changes are approved | Accepted |
 | [0007](decisions/0007-checkin-scored-by-the-main-system.md) | The check-in is asked and scored by the main PattaCare system | Accepted |
 | [0008](decisions/0008-android-app-structure.md) | The Android app's structure: shared modules now, one module per feature later | Accepted |
+| [0009](decisions/0009-keeping-the-patient-signed-in-on-the-phone.md) | Keeping the patient signed in: refresh token encrypted with a Keystore key, access token in memory | Accepted |
 
 ## Steps
 
@@ -36,6 +37,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
 | [B6](steps/b6-daily-checkin.md) | Daily check-in with A2UI cards | Done against stand-ins; real use waits for approval |
 | [A0](steps/a0-android-setup.md) | Android project setup: modules, theme, bottom bar, security settings, checks | Done |
+| [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in; password reset needs a backend change (A17) |
 
 ## Rules for these documents
 

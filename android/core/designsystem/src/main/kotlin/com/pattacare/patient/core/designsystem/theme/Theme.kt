@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
 
 /**
  * Pattacare's colours in light and dark. Dynamic (wallpaper) colours are not used, so the app
@@ -30,6 +31,15 @@ val LightColors: ColorScheme =
         surface = Paper,
         onSurface = PattacareInk,
         onSurfaceVariant = Slate,
+        // Neutral, slightly cool greys for cards, bars, dialogs and sheets. Without these,
+        // Material fills them with its own default lavender tints.
+        surfaceContainerLowest = Paper,
+        surfaceContainerLow = Color(0xFFF7F9FA),
+        surfaceContainer = Color(0xFFEEF2F4),
+        surfaceContainerHigh = Color(0xFFFFFFFF),
+        surfaceContainerHighest = Color(0xFFE2E8EB),
+        outline = Color(0xFF7A8892),
+        outlineVariant = Color(0xFFC5CED4),
     )
 
 val DarkColors: ColorScheme =
@@ -49,13 +59,37 @@ val DarkColors: ColorScheme =
         surface = NightSurface,
         onSurface = Cloud,
         onSurfaceVariant = Cloud,
+        surfaceContainerLowest = Night,
+        surfaceContainerLow = Color(0xFF121C24),
+        surfaceContainer = NightSurface,
+        surfaceContainerHigh = Color(0xFF1C2A35),
+        surfaceContainerHighest = Color(0xFF26353F),
+        secondaryContainer = Color(0xFF1D3A6B),
+        onSecondaryContainer = Cloud,
+        outline = Color(0xFF8A99A3),
+        outlineVariant = Color(0xFF3A4A56),
     )
+
+/** Colours Material 3 has no slot for. */
+data class ExtraColors(
+    val success: androidx.compose.ui.graphics.Color,
+    val successContainer: androidx.compose.ui.graphics.Color,
+)
+
+private val LightExtra = ExtraColors(success = Success, successContainer = SuccessLight)
+private val DarkExtra = ExtraColors(success = SuccessDark, successContainer = SuccessDeep)
+
+val LocalExtraColors = androidx.compose.runtime.staticCompositionLocalOf { LightExtra }
 
 @Composable
 fun PattacareTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
-        typography = PattacareTypography,
-        content = content,
-    )
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalExtraColors provides if (darkTheme) DarkExtra else LightExtra,
+    ) {
+        MaterialTheme(
+            colorScheme = if (darkTheme) DarkColors else LightColors,
+            typography = PattacareTypography,
+            content = content,
+        )
+    }
 }

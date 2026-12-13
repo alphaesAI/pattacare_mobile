@@ -1,15 +1,62 @@
 package com.pattacare.patient.core.data.di
 
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import com.pattacare.patient.core.data.DefaultServerRepository
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.session.ApplicationScope
+import com.pattacare.patient.core.data.session.DefaultSessionRepository
+import com.pattacare.patient.core.data.session.EncryptedSessionStore
+import com.pattacare.patient.core.data.session.KeystoreTextCipher
+import com.pattacare.patient.core.data.session.SessionRepository
+import com.pattacare.patient.core.data.session.SessionStore
+import com.pattacare.patient.core.data.session.TextCipher
+import com.pattacare.patient.core.network.AccessTokens
 import dagger.Binds
 import dagger.Module
+import dagger.Provides
 import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import java.time.Clock
+import javax.inject.Singleton
 
 @Module
 @InstallIn(SingletonComponent::class)
 interface DataModule {
     @Binds
     fun serverRepository(repository: DefaultServerRepository): ServerRepository
+
+    @Binds
+    fun sessionRepository(repository: DefaultSessionRepository): SessionRepository
+
+    @Binds
+    fun accessTokens(repository: DefaultSessionRepository): AccessTokens
+
+    @Binds
+    fun sessionStore(store: EncryptedSessionStore): SessionStore
+
+    @Binds
+    fun textCipher(cipher: KeystoreTextCipher): TextCipher
+
+    companion object {
+        @Provides
+        @Singleton
+        fun dataStore(@ApplicationContext context: Context): DataStore<Preferences> =
+            PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("session") }
+
+        @Provides
+        @Singleton
+        @ApplicationScope
+        fun applicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        @Provides
+        fun clock(): Clock = Clock.systemUTC()
+    }
 }

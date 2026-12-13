@@ -7,6 +7,10 @@ import retrofit2.http.GET
 interface PattacareApi {
     @GET("health")
     suspend fun health(): HealthResponse
+
+    /** Who is signed in. Needs the patient's token, which the client adds. */
+    @GET("v1/me")
+    suspend fun me(): MeResponse
 }
 
 @Serializable

@@ -22,3 +22,9 @@ val Slate = Color(0xFF4A5966)
 val Night = Color(0xFF0E161D)
 val NightSurface = Color(0xFF16222C)
 val Cloud = Color(0xFFE3EAEE)
+
+// Success: a green tick when something worked.
+val Success = Color(0xFF1E7B4A)
+val SuccessLight = Color(0xFFDDF2E6)
+val SuccessDark = Color(0xFF8BD5A8)
+val SuccessDeep = Color(0xFF1B3A29)

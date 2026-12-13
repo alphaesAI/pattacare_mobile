@@ -3,6 +3,8 @@ package com.pattacare.patient.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.session.SessionRepository
+import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.ServerStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,16 +22,24 @@ sealed interface ConnectionState {
 @HiltViewModel
 class ProfileViewModel
 @Inject
-constructor(private val server: ServerRepository) : ViewModel() {
+constructor(
+    private val server: ServerRepository,
+    private val session: SessionRepository,
+) : ViewModel() {
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Checking)
     val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
 
+    val patient: StateFlow<Patient?> = session.patient
+
     init {
         check()
+        viewModelScope.launch { session.refreshPatient() }
     }
 
     fun check() {
         _connection.value = ConnectionState.Checking
         viewModelScope.launch { _connection.value = ConnectionState.Known(server.status()) }
     }
+
+    fun signOut() = session.signOut()
 }

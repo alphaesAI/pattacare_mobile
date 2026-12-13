@@ -35,3 +35,9 @@ Release builds need the backend's https address:
 ```bash
 ./gradlew assembleRelease -Ppattacare.apiBaseUrl=https://your-backend/
 ```
+
+The hospital's phone number, shown on the sign-in screens for help, is set the same way (digits and `+` only). Without it, the call buttons are hidden:
+
+```bash
+./gradlew assembleDebug -Ppattacare.hospitalPhone=+91XXXXXXXXXX
+```

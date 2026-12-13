@@ -25,6 +25,8 @@ Server security problems are not listed here, because this repository is public.
 | A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Waiting |
 | A14 | B6 Check-in | A doctor approves what the app shows after a high-risk check-in, and the pulse and drain limits | Waiting |
 | A15 | A0 Android setup | A Google Play developer account and the app's signing key | Waiting |
+| A16 | A1 Sign-in | The hospital phone number the app shows | Waiting |
+| A17 | A1 Sign-in | How a forgotten password is reset | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -202,4 +204,29 @@ Server security problems are not listed here, because this repository is public.
 | **Risk** | High if the key leaks or is lost. It is never stored in this repository. |
 | **How to undo** | Before the first release, everything can still be changed. After it, the app ID cannot change, and the upload key can only be replaced through Google. |
 | **When needed** | Before the first test release to real phones. Not needed for building and testing on emulators. |
+| **Status** | Waiting |
+
+## Step A1: sign-in screens
+
+### A16. The hospital phone number the app shows
+
+| | |
+| --- | --- |
+| **What** | The phone number patients call from the app for help, for a forgotten password and when signing in is paused. Also who answers it, and when. |
+| **Why** | Patients who cannot sign in need a person to call. A wrong number, or one nobody answers, leaves them stuck. |
+| **What changes** | Nothing on any server. The number is set when the app is built. |
+| **Risk** | Low |
+| **How to undo** | Build the app with another number |
+| **Status** | Waiting |
+
+### A17. How a forgotten password is reset
+
+| | |
+| --- | --- |
+| **What** | 1. The process: the patient calls, staff check who they are (for example name, date of birth and surgery date), then give a new one-time code. 2. A backend change so that the new code really sets the new password on Medplum, through Medplum's password-reset function. |
+| **Why** | Medplum's invite, which setup uses, does not change the password of a login that already exists. Without the change, a new code does not help a patient who forgot their password. Checking who is calling stops someone else from taking over the account. |
+| **What changes** | Code in this repository's backend, and the mobile backend's Medplum account may need permission to reset patient passwords. Staff need the written process. |
+| **Risk** | Medium. A reset given to the wrong person opens a patient's records. |
+| **How to undo** | Turn the reset off; patients then cannot recover a forgotten password |
+| **Until approved** | Staff must not give a new code to a patient who has already set up the app |
 | **Status** | Waiting |

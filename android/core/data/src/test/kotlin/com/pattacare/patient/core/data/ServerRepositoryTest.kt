@@ -12,6 +12,8 @@ class ServerRepositoryTest {
     private fun repository(answer: suspend () -> HealthResponse) = DefaultServerRepository(
         object : PattacareApi {
             override suspend fun health() = answer()
+
+            override suspend fun me() = throw UnsupportedOperationException()
         },
     )
 
