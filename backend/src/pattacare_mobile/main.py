@@ -9,7 +9,7 @@ import httpx2
 from fastapi import FastAPI
 
 from . import __version__
-from .api import auth, health, medicines
+from .api import auth, health, medicines, readings
 from .auth.limiter import RateLimit
 from .auth.service import AuthService
 from .config import Settings, get_settings
@@ -19,6 +19,7 @@ from .medicines.service import MedicineService
 from .medplum.client import MedplumClient
 from .medplum.factory import build_medplum_client
 from .middleware import request_context
+from .readings.service import ReadingService
 
 logger = logging.getLogger("pattacare_mobile")
 
@@ -43,10 +44,14 @@ def create_app(
             app.state.medicine_service = MedicineService(
                 settings, medplum, app.state.auth_service, now
             )
+            app.state.reading_service = ReadingService(
+                settings, medplum, app.state.auth_service, now
+            )
         else:
             app.state.auth_service = None
             app.state.medicine_service = None
-            logger.warning("Medplum is not configured; sign-in and medicines answer 503")
+            app.state.reading_service = None
+            logger.warning("Medplum is not configured; sign-in, medicines and readings answer 503")
         try:
             yield
         finally:
@@ -69,6 +74,7 @@ def create_app(
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(medicines.router)
+    app.include_router(readings.router)
     return app
 
 

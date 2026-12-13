@@ -67,6 +67,13 @@ class Settings(BaseSettings):
     # How long after recording an answer the patient may undo it.
     dose_undo_minutes: int = Field(default=10, ge=0, le=24 * 60)
 
+    # ---- Readings ----
+    # How old a reading may be when it arrives: typed in, or synced from Health Connect.
+    reading_manual_max_age_days: int = Field(default=7, ge=1, le=365)
+    reading_sync_max_age_days: int = Field(default=30, ge=1, le=365)
+    # How long after saving a typed reading the patient may delete it.
+    reading_delete_minutes: int = Field(default=10, ge=0, le=24 * 60)
+
     @property
     def api_docs_enabled(self) -> bool:
         """The interactive API docs are a map for attackers, so production hides them."""

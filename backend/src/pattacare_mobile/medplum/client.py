@@ -367,9 +367,10 @@ class MedplumClient:
 
     async def create(
         self, access_token: str, resource: dict[str, Any], *, if_none_exist: str | None = None
-    ) -> dict[str, Any]:
-        """Create with the patient's token. With `if_none_exist`, Medplum returns the existing
-        resource instead of creating a second one (FHIR conditional create)."""
+    ) -> tuple[dict[str, Any], bool]:
+        """Create with the patient's token. Returns the resource and whether it is new. With
+        `if_none_exist`, Medplum returns the existing resource instead of creating a second one
+        (FHIR conditional create)."""
         headers = {"If-None-Exist": if_none_exist} if if_none_exist else {}
         response = await self._as_patient(
             access_token,
@@ -378,7 +379,20 @@ class MedplumClient:
             json=resource,
             headers=headers,
         )
-        return self._expect(response, 200, 201)
+        return self._expect(response, 200, 201), response.status_code == 201
+
+    async def read(
+        self, access_token: str, resource_type: str, resource_id: str
+    ) -> dict[str, Any] | None:
+        """One resource by ID with the patient's token, or None if it is not there."""
+        url = FHIR + "/".join(quote(part, safe="") for part in (resource_type, resource_id))
+        try:
+            response = await self._as_patient(access_token, "GET", url)
+        except AccessDeniedError:
+            return None  # another patient's record looks the same as a missing one
+        if response.status_code in (404, 410):
+            return None
+        return self._expect(response, 200)
 
     async def update(self, access_token: str, resource: dict[str, Any]) -> dict[str, Any]:
         """Save with the patient's token, only if nobody changed it since it was read."""

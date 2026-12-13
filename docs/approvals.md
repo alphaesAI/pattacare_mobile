@@ -18,6 +18,9 @@ Server security problems are not listed here, because this repository is public.
 | A6 | B4 Medicines | Test prescriptions for test patients | Waiting |
 | A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Waiting |
 | A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Waiting |
+| A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Waiting |
+| A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Waiting |
+| A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -109,4 +112,41 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, not in this repository |
 | **Risk** | Medium. A patient who stops using the app must get WhatsApp reminders again, so the rule needs care. |
 | **How to undo** | Turn the rule off |
+| **Status** | Waiting |
+
+## Step B5: device readings
+
+### A9. Access rule also covers readings
+
+| | |
+| --- | --- |
+| **What** | Add to the patient access rule (A3): **create, read and update** their own Observation records in the **vital-signs** category only |
+| **Why** | The app saves blood pressure, oxygen, pulse and weight readings and shows them back. Update is needed to delete a wrong typed entry within 10 minutes, which marks it as entered in error. |
+| **What changes on the server** | The AccessPolicy from A3 gets the Observation type, limited to the vital-signs category |
+| **Risk** | Low. Limited to the patient's own vital signs, so patients do not see other hospital records about them, such as risk scores. Patients will see vital signs taken at the hospital. |
+| **How to undo** | Remove the Observation type from the AccessPolicy |
+| **Status** | Waiting |
+
+### A10. A doctor confirms the high/low ranges and the message
+
+| | |
+| --- | --- |
+| **What** | A doctor checks the draft ranges used to mark a reading high or low, and the message the patient sees for one |
+| **Why** | These are medical decisions. Until a doctor confirms them, the app gives no medical advice. |
+| **Draft ranges** | Systolic 90 to 139 mmHg · Diastolic 60 to 89 mmHg · Oxygen 95% or more · Pulse 60 to 100 beats/min · Weight: never marked |
+| **Draft message** | "This is outside the usual range. Your care team will see it." |
+| **What changes** | Nothing on the server. The confirmed values go into the backend. |
+| **Risk** | Medium if wrong: too wide misses real problems, too narrow worries patients for nothing |
+| **How to undo** | Change the values |
+| **Status** | Waiting |
+
+### A11. Alerts and "patient reported" on the dashboard
+
+| | |
+| --- | --- |
+| **What** | In the main PattaCare system: an alert to the care team when a reading is very high or very low, and readings from the app marked "patient reported" on the dashboard |
+| **Why** | Readings are saved now and already appear on the dashboard, but nobody is told about a dangerous one. Patient readings should be clearly told apart from nurse readings. |
+| **What changes** | Code in the main PattaCare project, not in this repository. The "very high/low" alert limits need a doctor (as in A10). |
+| **Risk** | Medium. Too many alerts are ignored; too few miss problems. |
+| **How to undo** | Turn the alert rule off |
 | **Status** | Waiting |

@@ -171,7 +171,7 @@ class MedicineService:
             raise TooEarlyError(dose.at - self._early)
 
         record = self._record(patient_id, dose, answer, skip_reason, now)
-        saved = await self._medplum.create(
+        saved, _ = await self._medplum.create(
             access_token, record, if_none_exist=f"identifier={DOSE_SYSTEM}|{dose.dose_id}"
         )
         if not self._same_answer(saved, answer):

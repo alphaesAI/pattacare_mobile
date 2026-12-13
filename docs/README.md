@@ -30,6 +30,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
 | [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; real Medplum connection waits for approval |
 | [B4](steps/b4-medicines.md) | Medicines: prescriptions, today's doses, taken or skipped, undo | Done against the stand-in; real use waits for approval |
+| [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
 
 ## Rules for these documents
 

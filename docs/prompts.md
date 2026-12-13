@@ -308,3 +308,21 @@ can you start where you stopped
 ```text
 ok commit it and push with same PAT
 ```
+
+### 46. 17:39
+
+```text
+ok explain the design of step B5 device readings
+```
+
+### 47. 18:01
+
+```text
+ok the four suggestions are fine, start step B5
+```
+
+### 48. 18:14
+
+```text
+ok commit it and push with same PAT
+```

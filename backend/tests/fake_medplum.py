@@ -56,6 +56,7 @@ class FakeMedplum:
     requests: dict[str, dict[str, Any]] = field(default_factory=dict)  # MedicationRequest
     medications: dict[str, dict[str, Any]] = field(default_factory=dict)  # Medication
     administrations: dict[str, dict[str, Any]] = field(default_factory=dict)
+    observations: dict[str, dict[str, Any]] = field(default_factory=dict)
     users: dict[str, dict[str, str]] = field(default_factory=dict)  # email -> password, patient
     invites: list[dict[str, Any]] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
@@ -63,6 +64,7 @@ class FakeMedplum:
     rate_limited: bool = False
     # False acts like an access policy without the medicine resource types.
     policy_allows_medicines: bool = True
+    policy_allows_readings: bool = True
     _admin_tokens: set[str] = field(default_factory=set)
     _access: dict[str, str] = field(default_factory=dict)  # access token -> profile reference
     _refresh: dict[str, str] = field(default_factory=dict)  # refresh token -> profile reference
@@ -115,6 +117,24 @@ class FakeMedplum:
         }
         return request_id
 
+    def add_clinic_reading(
+        self, patient_id: str, code: str, value: float, unit: str, at: str
+    ) -> str:
+        """A reading entered at the hospital, with no app tag."""
+        observation_id = f"obs-{len(self.observations) + 1}"
+        self.observations[observation_id] = {
+            "resourceType": "Observation",
+            "id": observation_id,
+            "meta": {"versionId": "1"},
+            "status": "final",
+            "category": [{"coding": [{"code": "vital-signs"}]}],
+            "code": {"coding": [{"system": "http://loinc.org", "code": code}]},
+            "subject": {"reference": f"Patient/{patient_id}"},
+            "effectiveDateTime": at,
+            "valueQuantity": {"value": value, "unit": unit},
+        }
+        return observation_id
+
     def answers_for(self, dose_id: str) -> list[dict[str, Any]]:
         """Every dose record ever saved for a dose, including undone ones."""
         return [
@@ -149,6 +169,13 @@ class FakeMedplum:
             return self._me(request)
         if method == "POST" and path == "/oauth2/logout":
             return self._logout(request)
+        if path.startswith("/fhir/R4/Observation") and not self._is_admin(request):
+            profile = self._access.get(self._bearer(request))
+            if profile is None:
+                return outcome(401, "Unauthorized")
+            if not self.policy_allows_readings or not profile.startswith("Patient/"):
+                return outcome(403, "Forbidden")
+            return self._observation_fhir(request, profile)
         if path.startswith("/fhir/R4/Medication") and not self._is_admin(request):
             profile = self._access.get(self._bearer(request))
             if profile is None:
@@ -428,3 +455,76 @@ class FakeMedplum:
         record["meta"] = {"versionId": str(int(version) + 1)}
         self.administrations[record_id] = record
         return httpx2.Response(200, json=self._copy(record))
+
+    # ------------------------------------------------------------------ Observations, patient token
+
+    def _observation_fhir(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        method, path = request.method, request.url.path
+        if method == "GET" and path == "/fhir/R4/Observation":
+            return self._search_observations(request, profile)
+        if method == "POST" and path == "/fhir/R4/Observation":
+            return self._create_observation(request, profile)
+        record_id = path.rsplit("/", 1)[1]
+        current = self.observations.get(record_id)
+        if current is None:
+            return outcome(404, "Not found")
+        if current["subject"]["reference"] != profile:
+            return outcome(403, "Forbidden")  # Medplum's access policy hides other patients
+        if method == "GET":
+            return httpx2.Response(200, json=self._copy(current))
+        if method == "PUT":
+            version = current["meta"]["versionId"]
+            if request.headers.get("if-match") not in (None, f'W/"{version}"'):
+                return outcome(412, "Version mismatch")
+            record = json.loads(request.content)
+            if record.get("subject", {}).get("reference") != profile:
+                return outcome(403, "Forbidden")
+            record["meta"] = {**record.get("meta", {}), "versionId": str(int(version) + 1)}
+            self.observations[record_id] = record
+            return httpx2.Response(200, json=self._copy(record))
+        return outcome(405, "Method not allowed")
+
+    def _search_observations(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        params = request.url.params
+        found = [o for o in self.observations.values() if o["subject"]["reference"] == profile]
+        if "subject" in params:
+            found = [o for o in found if o["subject"]["reference"] == params["subject"]]
+        if "identifier" in params:
+            found = [o for o in found if self._matches_identifier(o, params["identifier"])]
+        if "category" in params:
+            found = [
+                o
+                for o in found
+                if any(
+                    c.get("code") == params["category"]
+                    for cat in o.get("category") or []
+                    for c in cat.get("coding") or []
+                )
+            ]
+        if "code" in params:
+            wanted = {v.partition("|")[2] for v in params["code"].split(",")}
+            found = [o for o in found if any(c.get("code") in wanted for c in o["code"]["coding"])]
+        for condition in params.get_list("date"):
+            bound = datetime.fromisoformat(condition[2:])
+            found = [o for o in found if datetime.fromisoformat(o["effectiveDateTime"]) >= bound]
+        found.sort(key=lambda o: o["effectiveDateTime"], reverse=params.get("_sort") == "-date")
+        return bundle([self._copy(o) for o in found])
+
+    def _create_observation(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        record = json.loads(request.content)
+        if record.get("subject", {}).get("reference") != profile:
+            return outcome(403, "Forbidden")
+        condition = request.headers.get("if-none-exist", "")
+        if condition.startswith("identifier="):
+            existing = [
+                o
+                for o in self.observations.values()
+                if o["subject"]["reference"] == profile
+                and self._matches_identifier(o, condition.removeprefix("identifier="))
+            ]
+            if existing:
+                return httpx2.Response(200, json=self._copy(existing[0]))
+        record["id"] = f"obs-{len(self.observations) + 1}"
+        record["meta"] = {**record.get("meta", {}), "versionId": "1"}
+        self.observations[record["id"]] = record
+        return httpx2.Response(201, json=self._copy(record))

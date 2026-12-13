@@ -9,7 +9,7 @@ It will handle:
 - **Readings:** blood pressure, oxygen saturation with pulse, and weight, saved as `Observation` records.
 - **Check-in:** the day's recovery questions as A2UI cards, with the answers saved as a `QuestionnaireResponse`.
 
-Built so far: the service, a health check, patient sign-in and medicines. Readings and check-in come next.
+Built so far: the service, a health check, patient sign-in, medicines and device readings. Check-in comes next.
 
 ## Sign-in endpoints
 
@@ -35,6 +35,18 @@ All need `Authorization: Bearer <access token>`. Medplum is called with the pati
 | `DELETE /v1/medicines/doses/{dose_id}/answer` | Undo an answer within 10 minutes |
 
 A dose counts as missed 60 minutes after its time with no answer. It can still be recorded as taken until the end of that day, and is then shown as `taken_late`. A dose can be recorded from 2 hours before its time.
+
+## Reading endpoints
+
+All need `Authorization: Bearer <access token>` and use the patient's own token with Medplum.
+
+| Method and path | What it does |
+| --- | --- |
+| `POST /v1/readings` | Save 1 to 100 readings: `blood_pressure` (`systolic`, `diastolic`, optional `pulse`), `oxygen` (`spo2`, optional `pulse`), `pulse` (`bpm`) or `weight` (`kg`). Each has a `client_id`, `measured_at` with a time zone, and a `source` (`manual` or `health_connect`). Each gets its own result: `saved`, `already_saved` or `refused` with a reason. |
+| `GET /v1/readings?type=&days=30` | Readings, newest first, including ones taken at the hospital (`source: clinic`) |
+| `DELETE /v1/readings/{id}` | Delete a wrong typed reading within 10 minutes |
+
+Readings are FHIR vital-sign `Observation`s with LOINC codes. Impossible values are refused. Values outside the usual range are saved, marked high or low, and answered with "This is outside the usual range. Your care team will see it." The high/low ranges are a draft until a doctor confirms them.
 
 ## Give a patient a one-time code
 
@@ -99,6 +111,9 @@ All settings are environment variables starting with `PATTACARE_`. `.env.example
 | `PATTACARE_DOSE_MISSED_AFTER_MINUTES` | `60` | Minutes after a dose's time before it counts as missed |
 | `PATTACARE_DOSE_EARLY_MINUTES` | `120` | Minutes before a dose's time that it may be recorded |
 | `PATTACARE_DOSE_UNDO_MINUTES` | `10` | Minutes after answering that the answer may be undone |
+| `PATTACARE_READING_MANUAL_MAX_AGE_DAYS` | `7` | How old a typed reading may be |
+| `PATTACARE_READING_SYNC_MAX_AGE_DAYS` | `30` | How old a Health Connect reading may be |
+| `PATTACARE_READING_DELETE_MINUTES` | `10` | Minutes after saving that a typed reading may be deleted |
 
 Without the Medplum and sign-in settings the service starts, but sign-in answers 503. In production every one of them is required, and the service refuses to start without them.
 
