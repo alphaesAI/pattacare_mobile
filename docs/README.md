@@ -1,0 +1,35 @@
+# Pattacare Mobile documentation
+
+This folder records what we are building, how, why, and what we learned on the way. It is updated in the same commit as the work it describes.
+
+| Document | What it holds |
+| --- | --- |
+| [overview.md](overview.md) | What the app is, its three features, how the parts connect, and the plan |
+| [decisions/](decisions/) | One file per important decision: the problem, the options, the choice and why (Architecture Decision Records) |
+| [research/](research/) | What we read before deciding, with sources |
+| [steps/](steps/) | One file per step: what was done, why, how, the checks and the result |
+| [prompts.md](prompts.md) | The user's instructions, word for word, in order |
+
+## Decisions
+
+| # | Decision | Status |
+| --- | --- | --- |
+| [0001](decisions/0001-patient-only-native-android-app.md) | A patient-only native Android app in Kotlin, built from scratch | Accepted |
+| [0002](decisions/0002-mobile-backend-in-this-repository.md) | A small mobile backend, kept in this repository | Accepted |
+| [0003](decisions/0003-use-the-shared-medplum-server.md) | Connect to the existing Medplum server, which holds test data only | Accepted |
+| [0004](decisions/0004-patient-sign-in-with-medplum-accounts.md) | Patient sign-in with MRN and password, passwords kept by Medplum | Accepted |
+| [0005](decisions/0005-first-devices-and-how-readings-arrive.md) | First devices: BP, oxygen with pulse, and weight, by manual entry and Health Connect | Accepted |
+| [0006](decisions/0006-backend-first-tested-against-a-stand-in.md) | Backend first, tested against a stand-in Medplum until server changes are approved | Accepted |
+
+## Steps
+
+| Step | What | Status |
+| --- | --- | --- |
+| [S0](steps/s0-repository-setup.md) | Repository setup | Done |
+| [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
+| B3 | Patient sign-in | Next. Design accepted, see decision 0004 |
+
+## Rules for these documents
+
+- Simple English.
+- This repository is public. Never write passwords, tokens, keys, server addresses, server logins, security weaknesses of servers, or any patient details here.

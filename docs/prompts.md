@@ -1,0 +1,250 @@
+# Prompts
+
+The user's instructions for this project, word for word and in order. Spelling is kept as typed.
+
+Removed for safety, because this repository is public: passwords, access tokens, server addresses and server logins. Each is marked `[... removed]`.
+Left out: one message about an unrelated application form (12 December 2026).
+
+Times are India Standard Time (IST).
+
+## 11 December 2026
+
+### 1. 21:03
+
+```text
+ohh sorry we did compltely worng actually we need to build an mobile application in that we need to implement it we need to build there things along with A2UI this are the three : collecting the device data from patient, 
+checkin form ,
+medication reminder , you understand waht i am saying explain me and we need to roll back everything what we did today you understand what i am saying explain me dont do anything until i sa ok
+```
+
+### 2. 21:16
+
+```text
+ok first rollback it what we did today and then i will discrbe the mobile app ok
+```
+
+### 3. 21:26
+
+```text
+dont create any new brance ok we will put it in the new github repo : https://github.com/alphaesAI/pattacare_mobile.git , and also we need to create new project folder for this mobile app ok you understand waht i am saying explain me dont implement ntil i say ok
+```
+
+## 12 December 2026
+
+### 4. 13:33
+
+```text
+done submited succesfully where we stopped
+```
+
+### 5. 14:32
+
+```text
+we need to create completely newly we neeed to create the new folder and we should not use the nikhil mobile app ok you understand waht i am saying in this github repo:https://github.com/alphaesAI/pattacare_mobile.git we need to push ok you understand waht i am saying explain me dont implemnet until i sa ok
+```
+
+### 6. 14:46
+
+```text
+we will develope Andriod first , folder name pattacare_mobile , you only push will pushing aks me the PAT token i will provide ok you understand waht i am saying explain me first note this i will describe the app ok
+```
+
+### 7. 14:52
+
+```text
+super ok so we already one mobile app project right check that first and tell me what implmented there and explain me and i will describe what we need to implement ok you understand waht iam saying explain me dont analyze until i say ok
+```
+
+### 8. 14:54
+
+```text
+ok check it and tell me what implemented
+```
+
+### 9. 15:06
+
+```text
+ok now i will describe the app : we need to build this 3 things : collecting the device data from patient, 
+checkin form along with A2UI,
+medication reminder, regarding the the collection device data we need to collect this device data in this Document : 5_FHIR_patta_care - Google Docs.pdf we specified what the devices we need to collect the data ,and also i deployed the medplum FHIR server in the hetzner vps i deployed in the docker we need to connect our application with that you understand what i9 am saying explain what i said explain me dont implement until i say ok
+```
+
+### 10. 15:13
+
+```text
+ok read the document and explain me and also i forgot to mention is their will be no role based login only this app is for patients only you understand waht i am saying
+```
+
+### 11. 15:18
+
+```text
+ok
+```
+
+### 12. 15:44
+
+```text
+i will provide the credentials for the hetzner vps server you can see the medplum is deployed there and you can see and can explain me how we can connect it , pateint sign in as of now i am thinking with pateint id and password to login into the app i was thinking what you think about this because we are connecting with medplum right so i was thinking in this way ,yes for medicine alret we are connecting the medp[lum right from that our app should be get read you underwstand waht i am saying explain me dont implement anything until i say ok
+```
+
+### 13. 15:57
+
+```text
+this the ssh i think : 
+
+
+cx23
+[server number removed]
+OneAI-Pattacare
+[server address removed]
+[server address removed]
+
+
+
+ , password : [password removed] can you login and test it it is logged in are not and tell me first ok dont do anything until i say ok
+```
+
+### 14. 15:59
+
+```text
+wait i will ask the antigravity and i will update with you ok
+```
+
+### 15. 16:00
+
+```text
+this the one i think can you try it : 
+
+
+Hetzner Server Credentials
+Server IP: [server address removed]
+Username: root
+Server Root Password (Updated): [password removed]
+(Original Hetzner Temporary Password before first login was: [password removed])
+
+ssh -i ~/.ssh/id_ed25519 [server login removed]
+# or simply:
+ssh [server login removed]
+```
+
+### 16. 16:02
+
+```text
+ok check the medplum now explore it now
+```
+
+### 17. 16:12
+
+```text
+so sorry for the confusion the medplum was deployed in another server i dont have credentials of that server i askewd to my boss he said he will provide ok so what the full plan now can you explain me first we will implement the forntend first and then we will set up backend after we recive the credentials ok
+```
+
+## 13 December 2026
+
+### 18. 13:44
+
+```text
+sorry first we will implement the backend first i got the credentials from my boss in this server my  boss deployed the medplum : [server login removed] , password : [password removed] , have you understood what i am saying check can we able to login are not and dont implemnet until i say ok
+```
+
+### 19. 13:47
+
+```text
+ok check the medplum server read-only
+```
+
+### 20. 13:47
+
+```text
+ok check the medplum server read-only
+```
+
+### 21. 14:03
+
+```text
+ok , first dont change the password , i given the new github repo : https://github.com/alphaesAI/pattacare_mobile this one rigth there only we need to push ok dont bring up the new branch ok , i dont know how medplum works and h the prescrpton is added so can you tell me on this and we need to use this medplum only for testing and also the connection also because  dont want to use the local first medplum you understand waht iam saying and still what question you had to me to ask you can ask me dont implement until i say ok and explain me what in the server medplum as isseus explain me you talked about some issues right
+```
+
+### 22. 14:19
+
+```text
+1 question i didnt unddrstand can you explain again , 2) yes the 19 patients on the server or test patients ,3)no it is alrady it is the testing data only dont need to create new one ok , 4)yes the patient ID to signin is hospital number (MRN),5) yes ,hospital gives a one-time code and the patient creates their own password ,6) yes app name is Pattacare , english first yes use the web app colors and logo also , we need to build industry level mobile application followinjg every rules of the building andriod application with kotlin native application you understand waht i am saying explain me dont implement until i say ok
+```
+
+### 23. 14:22
+
+```text
+yes i am ok with option A
+```
+
+### 24. 14:25
+
+```text
+super  before starting we had some issues in the medplum server right we need to give it to the boss and ask him rightt can you prepare the document on the issues and will give it to him you understand waht i am saying explain me dont implement until i say ok
+```
+
+### 25. 14:30
+
+```text
+PDF, only the Medplum server issues
+```
+
+### 26. 14:38
+
+```text
+super i sended to my boss so sir will check it and tell me ok so where we stopped can you explain me
+```
+
+### 27. 14:43
+
+```text
+ok option 1 is fine, start step S0 we need to wait for boss to slove the medplum issues in the server can you tell are we can start our work can you explain me dont implement until i say ok
+```
+
+### 28. 14:45
+
+```text
+ok start s0
+```
+
+### 29. 14:53
+
+```text
+ok commit it , pat : [token removed]
+```
+
+### 30. 14:55
+
+```text
+ok start step B1
+```
+
+### 31. 15:29
+
+```text
+ok commit it,pat : [token removed]
+```
+
+### 32. 15:32
+
+```text
+ok read the documentation and explain the sign-in design
+```
+
+### 33. 15:47
+
+```text
+super now on what we are implementing and and how we are implementing and what we are researching everything and the prompt i am using everything and every step we are doing why the step we are implementing we need to documnet it ok you understand waht i am a saying explain me dont implement until i say ok,
+```
+
+### 34. 15:50
+
+```text
+ok layout is fine, prompts word for word
+```
+
+### 35. 15:58
+
+```text
+ok commit the docs, the four settings are fine
+```
