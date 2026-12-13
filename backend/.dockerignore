@@ -1,0 +1,12 @@
+# Keep secrets, local environments and caches out of the Docker image.
+.env
+.env.*
+!.env.example
+.venv/
+**/__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+tests/
+Dockerfile
+.dockerignore
