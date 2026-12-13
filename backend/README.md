@@ -9,7 +9,7 @@ It will handle:
 - **Readings:** blood pressure, oxygen saturation with pulse, and weight, saved as `Observation` records.
 - **Check-in:** the day's recovery questions as A2UI cards, with the answers saved as a `QuestionnaireResponse`.
 
-Built so far: the service, a health check and patient sign-in. Medicines, readings and check-in come next.
+Built so far: the service, a health check, patient sign-in and medicines. Readings and check-in come next.
 
 ## Sign-in endpoints
 
@@ -22,6 +22,19 @@ Built so far: the service, a health check and patient sign-in. Medicines, readin
 | `GET /v1/me` | With `Authorization: Bearer <access token>`. Returns the signed-in patient's ID, name and MRN. |
 
 Errors always look like `{"error": {"code": "...", "message": "..."}}`. Messages are written for the patient and never reveal whether the MRN, the code or the password was wrong.
+
+## Medicine endpoints
+
+All need `Authorization: Bearer <access token>`. Medplum is called with the patient's own token, so a patient only ever sees their own records.
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /v1/medicines` | Active prescriptions: name, dose, instructions, daily dose times, start and end |
+| `GET /v1/medicines/today` | Today's doses in time order. Status: `upcoming`, `due`, `taken`, `taken_late`, `skipped` or `missed` |
+| `POST /v1/medicines/doses` | `dose_id`, `answer` (`taken` or `skipped`) and an optional `skip_reason`. Sending the same answer twice saves one record. |
+| `DELETE /v1/medicines/doses/{dose_id}/answer` | Undo an answer within 10 minutes |
+
+A dose counts as missed 60 minutes after its time with no answer. It can still be recorded as taken until the end of that day, and is then shown as `taken_late`. A dose can be recorded from 2 hours before its time.
 
 ## Give a patient a one-time code
 
@@ -82,6 +95,10 @@ All settings are environment variables starting with `PATTACARE_`. `.env.example
 | `PATTACARE_ACTIVATION_CODE_MAX_ATTEMPTS` | `5` | Wrong tries before a code is cancelled |
 | `PATTACARE_LOGIN_MAX_FAILURES` / `PATTACARE_LOGIN_LOCK_MINUTES` | `5` / `15` | Wrong passwords before a lock, and its length |
 | `PATTACARE_AUTH_REQUESTS_PER_IP_PER_MINUTE` | `10` | Sign-in requests allowed per client address per minute |
+| `PATTACARE_HOSPITAL_TIMEZONE` | `Asia/Kolkata` | Time zone that prescription dose times are read in |
+| `PATTACARE_DOSE_MISSED_AFTER_MINUTES` | `60` | Minutes after a dose's time before it counts as missed |
+| `PATTACARE_DOSE_EARLY_MINUTES` | `120` | Minutes before a dose's time that it may be recorded |
+| `PATTACARE_DOSE_UNDO_MINUTES` | `10` | Minutes after answering that the answer may be undone |
 
 Without the Medplum and sign-in settings the service starts, but sign-in answers 503. In production every one of them is required, and the service refuses to start without them.
 

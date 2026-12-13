@@ -4,6 +4,9 @@ It answers the calls the backend makes, following Medplum's documented behaviour
 client-credentials tokens, /auth/login with PKCE, the authorization-code and refresh-token
 grants, the invite API, Patient and Task search, Task create and update with If-Match,
 /auth/me and /oauth2/logout.
+
+With a patient's token it also answers MedicationRequest and MedicationAdministration calls,
+and acts like the patient access policy: a patient only ever sees their own records.
 """
 
 import base64
@@ -11,6 +14,7 @@ import hashlib
 import json
 import secrets
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 from urllib.parse import parse_qs
 
@@ -49,11 +53,16 @@ def bundle(resources: list[dict[str, Any]]) -> httpx2.Response:
 class FakeMedplum:
     patients: dict[str, dict[str, Any]] = field(default_factory=dict)
     tasks: dict[str, dict[str, Any]] = field(default_factory=dict)
+    requests: dict[str, dict[str, Any]] = field(default_factory=dict)  # MedicationRequest
+    medications: dict[str, dict[str, Any]] = field(default_factory=dict)  # Medication
+    administrations: dict[str, dict[str, Any]] = field(default_factory=dict)
     users: dict[str, dict[str, str]] = field(default_factory=dict)  # email -> password, patient
     invites: list[dict[str, Any]] = field(default_factory=list)
     calls: list[str] = field(default_factory=list)
     down: bool = False
     rate_limited: bool = False
+    # False acts like an access policy without the medicine resource types.
+    policy_allows_medicines: bool = True
     _admin_tokens: set[str] = field(default_factory=set)
     _access: dict[str, str] = field(default_factory=dict)  # access token -> profile reference
     _refresh: dict[str, str] = field(default_factory=dict)  # refresh token -> profile reference
@@ -71,6 +80,48 @@ class FakeMedplum:
             "name": [{"given": [given], "family": family}],
         }
         return patient_id
+
+    def add_prescription(
+        self,
+        patient_id: str,
+        *,
+        name: str = "Paracetamol 500 mg",
+        timing: dict[str, Any] | None = None,
+        as_needed: bool = False,
+        dose: tuple[float, str] | None = (1, "tablet"),
+        text: str | None = None,
+        status: str = "active",
+        extra: dict[str, Any] | None = None,
+    ) -> str:
+        request_id = f"mr-{len(self.requests) + 1}"
+        dosage: dict[str, Any] = {}
+        if timing is not None:
+            dosage["timing"] = timing
+        if as_needed:
+            dosage["asNeededBoolean"] = True
+        if dose:
+            dosage["doseAndRate"] = [{"doseQuantity": {"value": dose[0], "unit": dose[1]}}]
+        if text:
+            dosage["text"] = text
+        self.requests[request_id] = {
+            "resourceType": "MedicationRequest",
+            "id": request_id,
+            "status": status,
+            "intent": "order",
+            "subject": {"reference": f"Patient/{patient_id}"},
+            "medicationCodeableConcept": {"text": name},
+            "dosageInstruction": [dosage],
+            **(extra or {}),
+        }
+        return request_id
+
+    def answers_for(self, dose_id: str) -> list[dict[str, Any]]:
+        """Every dose record ever saved for a dose, including undone ones."""
+        return [
+            a
+            for a in self.administrations.values()
+            if any(i.get("value") == dose_id for i in a.get("identifier") or [])
+        ]
 
     def token_for(self, profile_reference: str) -> str:
         token = secrets.token_hex(8)
@@ -98,6 +149,13 @@ class FakeMedplum:
             return self._me(request)
         if method == "POST" and path == "/oauth2/logout":
             return self._logout(request)
+        if path.startswith("/fhir/R4/Medication") and not self._is_admin(request):
+            profile = self._access.get(self._bearer(request))
+            if profile is None:
+                return outcome(401, "Unauthorized")
+            if not self.policy_allows_medicines or not profile.startswith("Patient/"):
+                return outcome(403, "Forbidden")
+            return self._patient_fhir(request, profile)
         if not self._is_admin(request):
             return outcome(401, "Unauthorized")
         if method == "POST" and path == f"/admin/projects/{PROJECT_ID}/invite":
@@ -267,3 +325,106 @@ class FakeMedplum:
         task["meta"] = {"versionId": str(int(version) + 1)}
         self.tasks[task_id] = task
         return httpx2.Response(200, json=task)
+
+    # ------------------------------------------------------------------ FHIR with a patient token
+
+    def _patient_fhir(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        method, path = request.method, request.url.path
+        if method == "GET" and path == "/fhir/R4/MedicationRequest":
+            return self._search_requests(request, profile)
+        if method == "GET" and path == "/fhir/R4/MedicationAdministration":
+            return self._search_administrations(request, profile)
+        if method == "POST" and path == "/fhir/R4/MedicationAdministration":
+            return self._create_administration(request, profile)
+        if method == "PUT" and path.startswith("/fhir/R4/MedicationAdministration/"):
+            return self._update_administration(request, profile, path.rsplit("/", 1)[1])
+        return outcome(403, "Forbidden")
+
+    @staticmethod
+    def _copy(resource: dict[str, Any]) -> dict[str, Any]:
+        return json.loads(json.dumps(resource))  # type: ignore[no-any-return]
+
+    def _search_requests(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        params = request.url.params
+        found = [r for r in self.requests.values() if r["subject"]["reference"] == profile]
+        if "subject" in params:
+            found = [r for r in found if r["subject"]["reference"] == params["subject"]]
+        if "status" in params:
+            found = [r for r in found if r["status"] in params["status"].split(",")]
+        entries: list[dict[str, Any]] = [
+            {"resource": self._copy(r), "search": {"mode": "match"}} for r in found
+        ]
+        if params.get("_include") == "MedicationRequest:medication":
+            for r in found:
+                reference = (r.get("medicationReference") or {}).get("reference", "")
+                medication = self.medications.get(reference.removeprefix("Medication/"))
+                if medication:
+                    entries.append(
+                        {"resource": self._copy(medication), "search": {"mode": "include"}}
+                    )
+        return httpx2.Response(
+            200, json={"resourceType": "Bundle", "type": "searchset", "entry": entries}
+        )
+
+    def _matches_identifier(self, record: dict[str, Any], query: str) -> bool:
+        system, _, value = query.partition("|")
+        return any(
+            i.get("system") == system and i.get("value") == value
+            for i in record.get("identifier") or []
+        )
+
+    def _search_administrations(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        params = request.url.params
+        found = [a for a in self.administrations.values() if a["subject"]["reference"] == profile]
+        if "subject" in params:
+            found = [a for a in found if a["subject"]["reference"] == params["subject"]]
+        if "identifier" in params:
+            found = [a for a in found if self._matches_identifier(a, params["identifier"])]
+        if "status" in params:
+            found = [a for a in found if a["status"] in params["status"].split(",")]
+        for condition in params.get_list("effective-time"):
+            prefix, bound = condition[:2], datetime.fromisoformat(condition[2:])
+            found = [
+                a
+                for a in found
+                if (
+                    datetime.fromisoformat(a["effectiveDateTime"]) >= bound
+                    if prefix == "ge"
+                    else datetime.fromisoformat(a["effectiveDateTime"]) < bound
+                )
+            ]
+        return bundle([self._copy(a) for a in found])
+
+    def _create_administration(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        record = json.loads(request.content)
+        if record.get("subject", {}).get("reference") != profile:
+            return outcome(403, "Forbidden")
+        condition = request.headers.get("if-none-exist", "")
+        if condition.startswith("identifier="):
+            existing = [
+                a
+                for a in self.administrations.values()
+                if self._matches_identifier(a, condition.removeprefix("identifier="))
+            ]
+            if existing:
+                return httpx2.Response(200, json=self._copy(existing[0]))
+        record["id"] = f"ma-{len(self.administrations) + 1}"
+        record["meta"] = {"versionId": "1"}
+        self.administrations[record["id"]] = record
+        return httpx2.Response(201, json=self._copy(record))
+
+    def _update_administration(
+        self, request: httpx2.Request, profile: str, record_id: str
+    ) -> httpx2.Response:
+        current = self.administrations.get(record_id)
+        if current is None or current["subject"]["reference"] != profile:
+            return outcome(404, "Not found")
+        version = current["meta"]["versionId"]
+        if request.headers.get("if-match") not in (None, f'W/"{version}"'):
+            return outcome(412, "Version mismatch")
+        record = json.loads(request.content)
+        if record.get("subject", {}).get("reference") != profile:
+            return outcome(403, "Forbidden")
+        record["meta"] = {"versionId": str(int(version) + 1)}
+        self.administrations[record_id] = record
+        return httpx2.Response(200, json=self._copy(record))

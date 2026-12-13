@@ -8,6 +8,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [decisions/](decisions/) | One file per important decision: the problem, the options, the choice and why (Architecture Decision Records) |
 | [research/](research/) | What we read before deciding, with sources |
 | [steps/](steps/) | One file per step: what was done, why, how, the checks and the result |
+| [approvals.md](approvals.md) | Everything that needs management's approval, step by step, with its status |
 | [prompts.md](prompts.md) | The user's instructions, word for word, in order |
 
 ## Decisions
@@ -28,6 +29,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [S0](steps/s0-repository-setup.md) | Repository setup | Done |
 | [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
 | [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; real Medplum connection waits for approval |
+| [B4](steps/b4-medicines.md) | Medicines: prescriptions, today's doses, taken or skipped, undo | Done against the stand-in; real use waits for approval |
 
 ## Rules for these documents
 

@@ -53,11 +53,21 @@ class VersionConflictError(MedplumError):
     """The resource changed since it was read (optimistic locking)."""
 
 
+class AccessDeniedError(MedplumError):
+    """Medplum's access policy refused a patient's request."""
+
+
 @dataclass(frozen=True)
 class Tokens:
     access_token: str
     refresh_token: str
     expires_in: int
+
+
+@dataclass(frozen=True)
+class SearchResult:
+    matches: list[dict[str, Any]]
+    included: list[dict[str, Any]]
 
 
 @dataclass(frozen=True)
@@ -320,3 +330,64 @@ class MedplumClient:
         if response.status_code in (401, 403):
             raise InvalidTokenError("Access token refused", response.status_code)
         self._expect(response, 200, 204)
+
+    # ---------------------------------------------------------------- patient FHIR calls
+
+    async def _as_patient(
+        self, access_token: str, method: str, url: str, **kwargs: Any
+    ) -> httpx2.Response:
+        headers = {
+            **(kwargs.pop("headers", None) or {}),
+            "Authorization": f"Bearer {access_token}",
+        }
+        response = await self._send(method, url, headers=headers, **kwargs)
+        if response.status_code == 401:
+            raise InvalidTokenError("Access token refused", 401)
+        if response.status_code == 403:
+            logger.warning("Medplum refused a patient request; check the patient access policy")
+            raise AccessDeniedError("Access policy refused the request", 403)
+        return response
+
+    async def search(
+        self, access_token: str, resource_type: str, params: list[tuple[str, str]]
+    ) -> SearchResult:
+        """Search with the patient's token. Only the first page is read."""
+        response = await self._as_patient(access_token, "GET", FHIR + resource_type, params=params)
+        bundle = self._expect(response, 200)
+        if any(link.get("relation") == "next" for link in bundle.get("link") or []):
+            logger.warning("Search had more than one page; only the first page was used")
+        matches: list[dict[str, Any]] = []
+        included: list[dict[str, Any]] = []
+        for entry in bundle.get("entry") or []:
+            resource = entry.get("resource")
+            if isinstance(resource, dict):
+                mode = (entry.get("search") or {}).get("mode")
+                (included if mode == "include" else matches).append(resource)
+        return SearchResult(matches, included)
+
+    async def create(
+        self, access_token: str, resource: dict[str, Any], *, if_none_exist: str | None = None
+    ) -> dict[str, Any]:
+        """Create with the patient's token. With `if_none_exist`, Medplum returns the existing
+        resource instead of creating a second one (FHIR conditional create)."""
+        headers = {"If-None-Exist": if_none_exist} if if_none_exist else {}
+        response = await self._as_patient(
+            access_token,
+            "POST",
+            FHIR + quote(str(resource["resourceType"]), safe=""),
+            json=resource,
+            headers=headers,
+        )
+        return self._expect(response, 200, 201)
+
+    async def update(self, access_token: str, resource: dict[str, Any]) -> dict[str, Any]:
+        """Save with the patient's token, only if nobody changed it since it was read."""
+        version = (resource.get("meta") or {}).get("versionId")
+        headers = {"If-Match": f'W/"{version}"'} if version else {}
+        url = FHIR + "/".join(
+            quote(str(part), safe="") for part in (resource["resourceType"], resource["id"])
+        )
+        response = await self._as_patient(access_token, "PUT", url, json=resource, headers=headers)
+        if response.status_code in (409, 412):
+            raise VersionConflictError("Resource changed since it was read", response.status_code)
+        return self._expect(response, 200)

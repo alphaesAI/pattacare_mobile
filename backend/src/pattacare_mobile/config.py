@@ -3,6 +3,7 @@
 from enum import StrEnum
 from functools import lru_cache
 from typing import Literal, Self
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -56,10 +57,24 @@ class Settings(BaseSettings):
     # Requests to sign-in addresses allowed per client IP per minute.
     auth_requests_per_ip_per_minute: int = Field(default=10, ge=1, le=1000)
 
+    # ---- Medicines ----
+    # Time zone of the hospital. Dose times in prescriptions are read in this zone.
+    hospital_timezone: str = "Asia/Kolkata"
+    # A dose with no answer this long after its time counts as missed.
+    dose_missed_after_minutes: int = Field(default=60, ge=5, le=24 * 60)
+    # How early before its time a dose may be recorded.
+    dose_early_minutes: int = Field(default=120, ge=0, le=24 * 60)
+    # How long after recording an answer the patient may undo it.
+    dose_undo_minutes: int = Field(default=10, ge=0, le=24 * 60)
+
     @property
     def api_docs_enabled(self) -> bool:
         """The interactive API docs are a map for attackers, so production hides them."""
         return self.environment is not Environment.PRODUCTION
+
+    @property
+    def timezone(self) -> ZoneInfo:
+        return ZoneInfo(self.hospital_timezone)
 
     @property
     def medplum_configured(self) -> bool:
@@ -82,6 +97,10 @@ class Settings(BaseSettings):
             local = self.medplum_base_url.startswith(("http://localhost", "http://127.0.0.1"))
             if self.environment is Environment.PRODUCTION or not local:
                 raise ValueError("medplum_base_url must use https (http only for localhost)")
+        try:
+            ZoneInfo(self.hospital_timezone)
+        except (ZoneInfoNotFoundError, ValueError) as exc:
+            raise ValueError("hospital_timezone must be an IANA time zone") from exc
         key = self.activation_code_key
         if key is not None and len(key.get_secret_value()) < 32:
             raise ValueError("activation_code_key must be at least 32 characters")

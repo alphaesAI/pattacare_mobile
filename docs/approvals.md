@@ -1,0 +1,112 @@
+# Approvals needed from management
+
+Some steps need a change on the shared Medplum server, or in the main PattaCare project, before they can be finished. Nothing in this list is done until management approves it. Every new step adds its items here, in the same commit as the step.
+
+Server security problems are not listed here, because this repository is public. They were reported separately.
+
+**Status:** Waiting · Approved · Done · Refused
+
+## Summary
+
+| # | Step | What needs approval | Status |
+| --- | --- | --- | --- |
+| A1 | B3 Sign-in | The mobile backend's own Medplum account | Waiting |
+| A2 | B3 Sign-in | A sign-in account for patients in Medplum | Waiting |
+| A3 | B3 Sign-in | The access rule "a patient sees only their own records" | Waiting |
+| A4 | B3 Sign-in | A sign-in test with one test patient | Waiting |
+| A5 | B4 Medicines | The access rule also allows reading prescriptions and recording doses | Waiting |
+| A6 | B4 Medicines | Test prescriptions for test patients | Waiting |
+| A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Waiting |
+| A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Waiting |
+
+## Step B3: patient sign-in
+
+### A1. The mobile backend's own Medplum account
+
+| | |
+| --- | --- |
+| **What** | A Medplum ClientApplication for the mobile backend, with a client ID and secret |
+| **Why** | The backend uses it to find a patient by hospital number, keep one-time codes, and create the patient's login. Without it, nobody can activate the app. |
+| **What changes on the server** | One new ClientApplication and its project membership. Medplum only lets **project admins** create logins, so this account needs project-admin rights. |
+| **Risk** | High if the secret leaks, because of the admin rights. The secret is kept only in the backend's settings on the server, never in the app or in this repository. Its use is limited to the actions above. |
+| **How to undo** | Delete the ClientApplication, or create a new secret. The old secret then stops working at once. |
+| **Status** | Waiting |
+
+### A2. A sign-in account for patients
+
+| | |
+| --- | --- |
+| **What** | A second Medplum ClientApplication that patients sign in through. It has no secret and no rights of its own. |
+| **Why** | Patients sign in with their own Medplum login, so Medplum checks their password and applies the patient access rule (A3). |
+| **What changes on the server** | One new ClientApplication |
+| **Risk** | Low. It only allows sign-in, and every patient is still limited by A3. |
+| **How to undo** | Delete the ClientApplication. Patients can then no longer sign in. |
+| **Status** | Waiting |
+
+### A3. Access rule: a patient sees only their own records
+
+| | |
+| --- | --- |
+| **What** | A Medplum AccessPolicy for patients. For sign-in it allows reading the patient's own Patient record only. |
+| **Why** | This is the main protection: even with a valid login, a patient can never see another patient's data. |
+| **What changes on the server** | One new AccessPolicy, attached to each patient login when it is created |
+| **Risk** | Low, and it lowers risk. Mistakes in it are found by the test in A4 before any real patient uses the app. |
+| **How to undo** | Delete the AccessPolicy. Patient logins then cannot read anything. |
+| **Status** | Waiting |
+
+### A4. Sign-in test with one test patient
+
+| | |
+| --- | --- |
+| **What** | Using one of the existing test patients: create a one-time code, activate the app, sign in, sign out. Then check that this patient cannot read another patient's record. |
+| **Why** | Sign-in has only been tested against a stand-in. Five Medplum behaviours still need confirming on the real server (see [Medplum sign-in research](research/medplum-sign-in.md)). The most important: the login must be linked to the **existing** Patient record, not to a new one. |
+| **What changes on the server** | One patient login and one Task (the used code) for that test patient |
+| **Risk** | Low. Test data only. |
+| **How to undo** | Remove the test login's project membership and the Task |
+| **Status** | Waiting |
+
+## Step B4: medicines
+
+### A5. Access rule also covers medicines
+
+| | |
+| --- | --- |
+| **What** | Add to the patient access rule (A3): **read** their own MedicationRequest and Medication records; **create and update** their own MedicationAdministration records |
+| **Why** | The app shows the patient's prescriptions and records each dose as taken or skipped. Update is needed for "undo within 10 minutes", which marks a record as entered in error. |
+| **What changes on the server** | The AccessPolicy from A3 gets these resource types |
+| **Risk** | Low. Still limited to the patient's own records. A patient cannot change prescriptions. |
+| **How to undo** | Remove the resource types from the AccessPolicy |
+| **Status** | Waiting |
+
+### A6. Test prescriptions for test patients
+
+| | |
+| --- | --- |
+| **What** | A few MedicationRequest records for one or two test patients: medicines with fixed times, morning and night, "when needed", and one with an end date |
+| **Why** | The server has no prescriptions at all, so the medicines feature cannot be tried for real without them |
+| **What changes on the server** | A few new MedicationRequest records, test data only |
+| **Risk** | Low |
+| **How to undo** | Delete those records |
+| **Status** | Waiting |
+
+### A7. A "Prescribe" screen for doctors in the main PattaCare web app
+
+| | |
+| --- | --- |
+| **What** | A screen in the main PattaCare web app where a doctor or nurse adds a medicine, its dose, its times, and its start and end dates |
+| **Why** | Without it, prescriptions can only be added by hand in Medplum. Real use needs a proper screen. |
+| **What changes** | Code in the main PattaCare project, not in this repository. It needs its own design and approval. |
+| **Risk** | Medium. Wrong times would send wrong reminders, so the screen needs checks and review. |
+| **How to undo** | Not released until approved |
+| **Status** | Waiting |
+
+### A8. No double reminders
+
+| | |
+| --- | --- |
+| **What** | The main PattaCare system already sends medicine reminders on WhatsApp. Stop those for patients who use the app, so they are not reminded twice. |
+| **Why** | Two reminders for the same dose confuse patients, and they may take the medicine twice |
+| **What changes** | Code in the main PattaCare project, not in this repository |
+| **Risk** | Medium. A patient who stops using the app must get WhatsApp reminders again, so the rule needs care. |
+| **How to undo** | Turn the rule off |
+| **Status** | Waiting |
