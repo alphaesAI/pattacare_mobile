@@ -27,7 +27,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | --- | --- | --- |
 | [S0](steps/s0-repository-setup.md) | Repository setup | Done |
 | [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
-| B3 | Patient sign-in | Next. Design accepted, see decision 0004 |
+| [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; real Medplum connection waits for approval |
 
 ## Rules for these documents
 

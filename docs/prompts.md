@@ -248,3 +248,27 @@ ok layout is fine, prompts word for word
 ```text
 ok commit the docs, the four settings are fine
 ```
+
+### 36. 16:00
+
+```text
+use the same PAT token to push
+```
+
+### 37. 16:02
+
+```text
+ok start step B3
+```
+
+### 38. 16:13
+
+```text
+can you start  where you stopped
+```
+
+### 39. 16:33
+
+```text
+ok commit it and push with same PAT
+```

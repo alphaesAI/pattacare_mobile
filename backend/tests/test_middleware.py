@@ -63,7 +63,7 @@ def test_request_log_shows_the_route_template_not_the_real_path(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     # Build the app inside the test so its log handler writes to the captured output.
-    app = create_app(Settings(environment=Environment.TEST))
+    app = create_app(Settings(_env_file=None, environment=Environment.TEST))  # type: ignore[call-arg]
     # Routes live in routers in the real app, so the test uses one too.
     router = APIRouter(prefix="/v1")
 

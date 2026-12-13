@@ -50,6 +50,17 @@ jobs:
       - run: docker build -t pattacare-mobile-backend:ci .
       - name: Health check answers inside the container
         run: |
-          docker run -d --name api -p 8000:8000 pattacare-mobile-backend:ci
+          # Production mode needs every Medplum setting. These are made-up values: the
+          # health check does not call Medplum.
+          docker run -d --name api -p 8000:8000 \
+            -e PATTACARE_MEDPLUM_BASE_URL=https://medplum.invalid/ \
+            -e PATTACARE_MEDPLUM_PROJECT_ID=ci \
+            -e PATTACARE_MEDPLUM_PATIENT_CLIENT_ID=ci \
+            -e PATTACARE_MEDPLUM_ADMIN_CLIENT_ID=ci \
+            -e PATTACARE_MEDPLUM_ADMIN_CLIENT_SECRET=ci \
+            -e PATTACARE_MEDPLUM_PATIENT_ACCESS_POLICY_ID=ci \
+            -e PATTACARE_MRN_SYSTEM=https://hospital.invalid/mrn \
+            -e PATTACARE_ACTIVATION_CODE_KEY=ci-only-not-a-real-key-0123456789abcdef \
+            pattacare-mobile-backend:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
           docker logs api; exit 1

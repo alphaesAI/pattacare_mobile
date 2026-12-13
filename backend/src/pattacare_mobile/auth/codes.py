@@ -1,0 +1,63 @@
+"""One-time activation codes, MRN handling and password rules.
+
+A code is 8 characters from an alphabet without look-alikes (no 0/O, 1/I/L), shown as
+`XXXX-XXXX`: about 40 bits. Only an HMAC of the code is stored, with a secret key, so a copy of
+the stored value is useless without the key.
+"""
+
+import hashlib
+import hmac
+import re
+import secrets
+
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CODE_LENGTH = 8
+
+_MRN = re.compile(r"^[A-Z0-9][A-Z0-9-]{0,39}$")
+
+PASSWORD_MIN_LENGTH = 8
+PASSWORD_MAX_LENGTH = 128
+
+
+def new_code() -> str:
+    """A new random code, formatted for people: `K7QM-3HXP`."""
+    raw = "".join(secrets.choice(CODE_ALPHABET) for _ in range(CODE_LENGTH))
+    return f"{raw[:4]}-{raw[4:]}"
+
+
+def normalize_code(code: str) -> str | None:
+    """Accept lower case, spaces and dashes. None if it cannot be a valid code."""
+    cleaned = re.sub(r"[\s-]", "", code).upper()
+    if len(cleaned) != CODE_LENGTH or any(c not in CODE_ALPHABET for c in cleaned):
+        return None
+    return cleaned
+
+
+def hash_code(normalized_code: str, key: str) -> str:
+    return hmac.new(key.encode(), normalized_code.encode(), hashlib.sha256).hexdigest()
+
+
+def codes_match(normalized_code: str, stored_hash: str, key: str) -> bool:
+    return hmac.compare_digest(hash_code(normalized_code, key), stored_hash)
+
+
+def normalize_mrn(mrn: str) -> str | None:
+    """MRNs are matched in upper case: letters, digits and dashes, 1 to 40 characters."""
+    cleaned = mrn.strip().upper()
+    return cleaned if _MRN.fullmatch(cleaned) else None
+
+
+def login_email(normalized_mrn: str, domain: str) -> str:
+    """The hidden Medplum login email for an MRN. The patient never sees it."""
+    return f"mrn-{normalized_mrn.lower()}@{domain}"
+
+
+def password_problem(password: str) -> str | None:
+    """Why a new password is not allowed, or None. Medplum also refuses breached passwords."""
+    if len(password) < PASSWORD_MIN_LENGTH:
+        return f"Use at least {PASSWORD_MIN_LENGTH} characters."
+    if len(password) > PASSWORD_MAX_LENGTH:
+        return f"Use at most {PASSWORD_MAX_LENGTH} characters."
+    if not password.strip():
+        return "The password cannot be only spaces."
+    return None
