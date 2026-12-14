@@ -18,6 +18,18 @@ require(releaseApiBaseUrl.startsWith("https://") && releaseApiBaseUrl.endsWith("
 }
 
 /**
+ * The backend address for debug builds. The default is the emulator's way to reach the computer.
+ * For a real phone on a USB cable, run `adb reverse tcp:8010 tcp:8010` and build with
+ *   ./gradlew assembleDebug -Ppattacare.debugApiBaseUrl=http://localhost:8010/
+ * Only these two computer addresses are allowed, the same as the debug network security config.
+ */
+val debugApiBaseUrl: String =
+    providers.gradleProperty("pattacare.debugApiBaseUrl").getOrElse("http://10.0.2.2:8010/")
+require(Regex("http://(10\\.0\\.2\\.2|localhost)(:\\d+)?/").matches(debugApiBaseUrl)) {
+    "pattacare.debugApiBaseUrl must be http://10.0.2.2:<port>/ or http://localhost:<port>/"
+}
+
+/**
  * The hospital's phone number for "Call the hospital", for example -Ppattacare.hospitalPhone=+91...
  * Until it is given, the call buttons are hidden.
  */
@@ -59,8 +71,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            // 10.0.2.2 is the computer running the emulator; the mobile backend listens on port 8010.
-            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8010/\"")
+            buildConfigField("String", "API_BASE_URL", "\"$debugApiBaseUrl\"")
         }
         release {
             isMinifyEnabled = true
@@ -97,6 +108,10 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:data"))
     implementation(project(":feature:signin"))
+    implementation(project(":feature:medicines"))
+    implementation(project(":core:reminders"))
+    implementation(libs.androidx.work.runtime)
+    implementation(libs.androidx.hilt.work)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)

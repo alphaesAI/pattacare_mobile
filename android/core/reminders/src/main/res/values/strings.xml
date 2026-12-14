@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_name">Medicine reminders</string>
+    <string name="channel_description">A reminder at each dose time, with Taken and Skip.</string>
+    <string name="reminder_title">Time for %1$s</string>
+    <string name="reminder_second_title">Reminder: %1$s</string>
+    <string name="reminder_text">%1$s · %2$s</string>
+    <string name="reminder_second_text">Not answered yet. Did you take it?</string>
+    <string name="reminder_public_title">Time for your medicine</string>
+    <string name="reminder_public_text">Unlock to see which one</string>
+    <string name="action_taken">Taken</string>
+    <string name="action_skip">Skip</string>
+</resources>

@@ -40,6 +40,11 @@ val LightColors: ColorScheme =
         surfaceContainerHighest = Color(0xFFE2E8EB),
         outline = Color(0xFF7A8892),
         outlineVariant = Color(0xFFC5CED4),
+        // The dark message bar at the bottom ("Marked as taken · Undo"). Without these,
+        // Material draws its action in lavender.
+        inverseSurface = PattacareInk,
+        inverseOnSurface = Cloud,
+        inversePrimary = TealDark,
     )
 
 val DarkColors: ColorScheme =
@@ -68,6 +73,9 @@ val DarkColors: ColorScheme =
         onSecondaryContainer = Cloud,
         outline = Color(0xFF8A99A3),
         outlineVariant = Color(0xFF3A4A56),
+        inverseSurface = Cloud,
+        inverseOnSurface = PattacareInk,
+        inversePrimary = PattacareTeal,
     )
 
 /** Colours Material 3 has no slot for. */

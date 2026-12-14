@@ -488,3 +488,65 @@ can you start where you stopped
 ```text
 ok commit it and push with same PAT
 ```
+
+### 76. 23:04
+
+```text
+check CI
+```
+
+### 77. 23:07
+
+```text
+ok explain the design of step A2
+```
+
+### 78. 23:22
+
+```text
+ok the four suggestions are fine, show me the preview
+```
+
+### 79. 23:27
+
+```text
+ok the design is fine, start step A2'
+```
+
+### 80. 23:41
+
+```text
+can you start where you stopped
+```
+
+## 14 December 2026
+
+### 81. 19:40
+
+```text
+sorry for the inturruption can you continue where you stopped
+```
+
+### 82. 19:48
+
+```text
+sorry forinturruption if youuse the emulator in my system the system memory is getting fullbecause of that system getting slow and crashing the emulator you want to test it right i connected myphone via usb cable and also  in the developer option i oned the usb install and debuggin option i givne all the permissions so you can you use that phone to test you understand waht i am saying explainme and continue where you stopped ok
+```
+
+### 83. 20:12
+
+```text
+ok continue where you stopped
+```
+
+### 84. 20:27
+
+```text
+ok continue where you stopped and we got approval form the boss we do that so what the plan after implement everything then we can fix and implment the approvals pdf ? are howcan you explainmedont implement until i say ok
+```
+
+### 85. 20:37
+
+```text
+ok commit it and push with same PAT , my boss approved all thing but before thatexplain me what was there i alos need to understand right i will check each and every one and i will tell ok yes wego as you recommended way 2 ok
+```

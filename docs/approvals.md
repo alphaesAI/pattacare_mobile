@@ -27,6 +27,7 @@ Server security problems are not listed here, because this repository is public.
 | A15 | A0 Android setup | A Google Play developer account and the app's signing key | Waiting |
 | A16 | A1 Sign-in | The hospital phone number the app shows | Waiting |
 | A17 | A1 Sign-in | How a forgotten password is reset | Waiting |
+| A18 | A2 Medicines | Google Play's declaration for exact-time medicine reminders | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -229,4 +230,18 @@ Server security problems are not listed here, because this repository is public.
 | **Risk** | Medium. A reset given to the wrong person opens a patient's records. |
 | **How to undo** | Turn the reset off; patients then cannot recover a forgotten password |
 | **Until approved** | Staff must not give a new code to a patient who has already set up the app |
+| **Status** | Waiting |
+
+## Step A2: Medicines screen and reminders
+
+### A18. Google Play's declaration for exact-time reminders
+
+| | |
+| --- | --- |
+| **What** | When the app is published, Google Play asks why it uses exact alarms (`SCHEDULE_EXACT_ALARM`). The answer: medicine reminders at the time the doctor prescribed are the app's main feature. Someone with the Play account (approval A15) fills in the declaration, after reading Google's current policy. |
+| **Why** | Google limits exact alarms to apps that need them. A missing or wrong declaration can stop the release or remove the app. |
+| **What changes** | Nothing on any server. A form in the Google Play Console. |
+| **Risk** | Low. If Google refuses, the app still reminds, up to 10 minutes late. |
+| **How to undo** | Remove the permission in a new version |
+| **When needed** | Before the first release on Google Play |
 | **Status** | Waiting |

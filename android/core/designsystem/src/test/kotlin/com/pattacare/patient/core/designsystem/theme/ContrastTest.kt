@@ -38,6 +38,8 @@ class ContrastTest {
         "onBackground/background" to (scheme.onBackground to scheme.background),
         "onSurface/surface" to (scheme.onSurface to scheme.surface),
         "onSurfaceVariant/surface" to (scheme.onSurfaceVariant to scheme.surface),
+        "inverseOnSurface/inverseSurface" to (scheme.inverseOnSurface to scheme.inverseSurface),
+        "inversePrimary/inverseSurface" to (scheme.inversePrimary to scheme.inverseSurface),
     )
 
     @Test

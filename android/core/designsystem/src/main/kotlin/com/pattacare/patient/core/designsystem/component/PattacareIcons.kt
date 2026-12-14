@@ -19,4 +19,10 @@ object PattacareIcons {
     val Back = R.drawable.ic_back
     val Alert = R.drawable.ic_alert
     val CheckCircle = R.drawable.ic_check_circle
+    val Bell = R.drawable.ic_bell
+    val BellOff = R.drawable.ic_bell_off
+    val Sun = R.drawable.ic_sun
+    val Moon = R.drawable.ic_moon
+    val Clock = R.drawable.ic_clock
+    val Cloud = R.drawable.ic_cloud
 }

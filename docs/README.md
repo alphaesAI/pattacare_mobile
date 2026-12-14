@@ -25,6 +25,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [0007](decisions/0007-checkin-scored-by-the-main-system.md) | The check-in is asked and scored by the main PattaCare system | Accepted |
 | [0008](decisions/0008-android-app-structure.md) | The Android app's structure: shared modules now, one module per feature later | Accepted |
 | [0009](decisions/0009-keeping-the-patient-signed-in-on-the-phone.md) | Keeping the patient signed in: refresh token encrypted with a Keystore key, access token in memory | Accepted |
+| [0010](decisions/0010-medicines-work-offline-and-reminders-run-on-the-phone.md) | Medicines work offline, and reminders run on the phone | Accepted |
 
 ## Steps
 
@@ -39,6 +40,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A0](steps/a0-android-setup.md) | Android project setup: modules, theme, bottom bar, security settings, checks | Done |
 | [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in |
 | [B7](steps/b7-password-reset.md) | Password reset: a new code sets a new password | Done against the stand-in; real use waits for approval A17 |
+| [A2](steps/a2-medicines.md) | Medicines screen and reminders, working offline | Done against the stand-in; tested on a real phone |
 
 ## Rules for these documents
 

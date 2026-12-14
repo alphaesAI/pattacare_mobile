@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.pattacare.patient.core.data.DefaultServerRepository
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.medicines.DefaultMedicineRepository
+import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
 import com.pattacare.patient.core.data.session.DefaultSessionRepository
 import com.pattacare.patient.core.data.session.EncryptedSessionStore
@@ -38,6 +40,9 @@ interface DataModule {
 
     @Binds
     fun accessTokens(repository: DefaultSessionRepository): AccessTokens
+
+    @Binds
+    fun medicineRepository(repository: DefaultMedicineRepository): MedicineRepository
 
     @Binds
     fun sessionStore(store: EncryptedSessionStore): SessionStore

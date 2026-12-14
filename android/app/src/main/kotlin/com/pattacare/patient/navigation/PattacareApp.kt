@@ -7,6 +7,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,13 +19,25 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pattacare.patient.R
+import com.pattacare.patient.feature.medicines.MedicinesEntry
 import com.pattacare.patient.ui.common.ComingSoonScreen
 import com.pattacare.patient.ui.profile.ProfileScreen
 
 /** The app's frame: the five screens and the bottom bar that moves between them. */
 @Composable
-fun PattacareApp(profile: @Composable () -> Unit = { ProfileScreen() }) {
+fun PattacareApp(
+    profile: @Composable () -> Unit = { ProfileScreen() },
+    medicines: @Composable () -> Unit = { MedicinesEntry() },
+    openMedicines: Boolean = false,
+    onOpened: () -> Unit = {},
+) {
     val navController = rememberNavController()
+    LaunchedEffect(openMedicines) {
+        if (openMedicines) {
+            navController.navigate(MedicinesRoute) { launchSingleTop = true }
+            onOpened()
+        }
+    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
 
@@ -55,7 +68,7 @@ fun PattacareApp(profile: @Composable () -> Unit = { ProfileScreen() }) {
             modifier = Modifier.padding(padding),
         ) {
             composable<TodayRoute> { ComingSoonScreen(R.string.tab_today, R.string.today_coming) }
-            composable<MedicinesRoute> { ComingSoonScreen(R.string.tab_medicines, R.string.medicines_coming) }
+            composable<MedicinesRoute> { medicines() }
             composable<ReadingsRoute> { ComingSoonScreen(R.string.tab_readings, R.string.readings_coming) }
             composable<CheckInRoute> { ComingSoonScreen(R.string.tab_checkin, R.string.checkin_coming) }
             composable<ProfileRoute> { profile() }
@@ -65,4 +78,4 @@ fun PattacareApp(profile: @Composable () -> Unit = { ProfileScreen() }) {
 
 /** The frame with an empty Profile tab, for screen tests. */
 @Composable
-internal fun BottomBarOnly() = PattacareApp(profile = {})
+internal fun BottomBarOnly() = PattacareApp(profile = {}, medicines = {})

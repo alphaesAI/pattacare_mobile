@@ -1,0 +1,94 @@
+package com.pattacare.patient.core.reminders
+
+import android.content.Context
+import androidx.hilt.work.HiltWorker
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import com.pattacare.patient.core.data.medicines.MedicineRepository
+import com.pattacare.patient.core.data.medicines.RefreshResult
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.time.Duration
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Work that must happen even when the app is closed. WorkManager waits for internet. */
+@Singleton
+class BackgroundWork
+@Inject
+constructor(@ApplicationContext private val context: Context) {
+    private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** Sends answers saved without internet, as soon as there is internet. */
+    fun sendAnswersSoon() {
+        val request =
+            OneTimeWorkRequestBuilder<SendAnswersWorker>()
+                .setConstraints(online)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(30))
+                .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SEND, ExistingWorkPolicy.KEEP, request)
+    }
+
+    /** Fetches the medicine list once a day, so new prescriptions get reminders. */
+    fun refreshDaily() {
+        val request = PeriodicWorkRequestBuilder<RefreshMedicinesWorker>(
+            Duration.ofHours(24),
+        ).setConstraints(online).build()
+        WorkManager.getInstance(
+            context,
+        ).enqueueUniquePeriodicWork(REFRESH, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    fun stopAll() {
+        WorkManager.getInstance(context).run {
+            cancelUniqueWork(SEND)
+            cancelUniqueWork(REFRESH)
+        }
+    }
+
+    private companion object {
+        const val SEND = "send_medicine_answers"
+        const val REFRESH = "refresh_medicines"
+    }
+}
+
+@HiltWorker
+class SendAnswersWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: MedicineRepository,
+    private val reminders: Reminders,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val allSent = repository.sendWaiting()
+        reminders.update()
+        return if (allSent) Result.success() else Result.retry()
+    }
+}
+
+@HiltWorker
+class RefreshMedicinesWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: MedicineRepository,
+    private val reminders: Reminders,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val result = repository.refresh()
+        reminders.update()
+        return if (result == RefreshResult.DONE) Result.success() else Result.retry()
+    }
+}
