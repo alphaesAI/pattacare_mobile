@@ -1,5 +1,6 @@
 package com.pattacare.patient.core.reminders
 
+import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
@@ -28,6 +29,7 @@ constructor(
     private val session: SessionRepository,
     private val repository: MedicineRepository,
     private val readings: ReadingRepository,
+    private val checkIn: CheckInRepository,
     private val reminders: Reminders,
     private val work: BackgroundWork,
     @param:ApplicationScope private val scope: CoroutineScope,
@@ -66,5 +68,6 @@ constructor(
         reminders.stopAll()
         repository.clear()
         readings.clear()
+        checkIn.clear()
     }
 }

@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- PluralsCandidate: "day 6" is the name of a day, not an amount. -->
+    <string name="checkin_good_morning">Good morning, %1$s</string>
+    <string name="checkin_good_afternoon">Good afternoon, %1$s</string>
+    <string name="checkin_good_evening">Good evening, %1$s</string>
+    <string name="checkin_good_morning_plain">Good morning</string>
+    <string name="checkin_good_afternoon_plain">Good afternoon</string>
+    <string name="checkin_good_evening_plain">Good evening</string>
+    <string name="checkin_surgery_day" tools:ignore="PluralsCandidate">It is day %1$d after your surgery. Your check‑in takes a few minutes.</string>
+    <string name="checkin_takes">Your check‑in takes a few minutes.</string>
+    <string name="checkin_how_title">How are you today?</string>
+    <string name="checkin_how_body">Your answers go to your care team. If you do not know an answer, choose “I\'m not sure”.</string>
+    <string name="checkin_do_not_wait">If you feel very unwell, do not wait for the check‑in. Call the hospital.</string>
+    <string name="checkin_call_if_unwell">If you feel very unwell, call the hospital.</string>
+    <string name="checkin_start">Start check‑in</string>
+    <string name="checkin_continue">Continue check‑in</string>
+    <string name="checkin_loading">Getting today\'s check‑in</string>
+
+    <string name="checkin_road_title">Your recovery</string>
+    <string name="checkin_road_today">Today</string>
+    <string name="checkin_road_description" tools:ignore="PluralsCandidate">Today is day %1$d after your surgery</string>
+
+    <string name="checkin_done_title">Done for today</string>
+    <string name="checkin_done_body">You have already done today\'s check‑in. Thank you.</string>
+    <string name="checkin_already_title">The hospital already had your check‑in</string>
+    <string name="checkin_already_body">Changes you made after the first try were not sent. If something is worse, call the hospital.</string>
+    <string name="checkin_none">There is no check‑in for you today.</string>
+    <string name="checkin_cannot_title">Today\'s check‑in is not in the app.</string>
+    <string name="checkin_cannot_call">Please call the hospital</string>
+    <string name="checkin_cannot_body">Or use the check‑in link it sends you.</string>
+    <string name="checkin_needs_internet">Your check‑in needs internet to start.</string>
+    <string name="checkin_no_internet">No internet</string>
+    <string name="checkin_no_internet_body">Check your connection, then try again.</string>
+    <string name="checkin_problem">Your check‑in is not available right now.</string>
+    <string name="checkin_problem_title">Something did not work</string>
+    <string name="checkin_problem_body">Please try again in a few minutes.</string>
+    <string name="checkin_try_again">Try again</string>
+
+    <string name="checkin_back">Back</string>
+    <string name="checkin_progress">Question %1$d of %2$d</string>
+    <string name="checkin_next">Next</string>
+    <string name="checkin_save_change">Save change</string>
+    <string name="checkin_yes">Yes</string>
+    <string name="checkin_no">No</string>
+    <string name="checkin_not_sure">I\'m not sure</string>
+    <string name="checkin_choose_first">Please choose an answer first.</string>
+    <string name="checkin_type_first">Please give a number, or choose the answer below.</string>
+    <string name="checkin_changed">The hospital changed its questions. Please go on from here.</string>
+
+    <string name="checkin_pain_hint">Tap a number.</string>
+    <string name="checkin_pain_choose">Choose a number</string>
+    <string name="checkin_pain_none">No pain</string>
+    <string name="checkin_pain_mild">Mild pain</string>
+    <string name="checkin_pain_moderate">Moderate pain</string>
+    <string name="checkin_pain_severe">Severe pain</string>
+    <string name="checkin_pain_worst">Worst pain</string>
+    <string name="checkin_pain_number">%1$d, %2$s</string>
+    <string name="checkin_pain_value">%1$d of 10</string>
+
+    <string name="checkin_drain_hint">Choose the closest one.</string>
+    <string name="checkin_temperature_hint">Use the buttons or the slider, or tap the number to type.</string>
+    <string name="checkin_number_hint">Use the buttons, or tap the number to type.</string>
+    <string name="checkin_type_hint">Tap the box to type the number.</string>
+    <string name="checkin_lower">Lower</string>
+    <string name="checkin_higher">Higher</string>
+    <string name="checkin_no_thermometer">I don\'t have a thermometer</string>
+    <string name="checkin_number_wrong">Please check the number. It must be between %1$s and %2$s %3$s.</string>
+    <string name="checkin_amount">%1$s %2$s</string>
+
+    <string name="checkin_words_label">Your words (optional)</string>
+    <string name="checkin_words_label_needed">Your words</string>
+    <string name="checkin_words_count">%1$d of %2$d</string>
+
+    <string name="checkin_medicines_title">Did you take these medicines today?</string>
+    <string name="checkin_medicines_note">Your answers are saved in the Medicines tab.</string>
+    <string name="checkin_taken">Taken</string>
+    <string name="checkin_skipped">Skipped</string>
+    <string name="checkin_no_stock">No stock</string>
+    <string name="checkin_medicine_recorded">Already saved. To change it, use the Medicines tab.</string>
+
+    <string name="checkin_review_title">Is everything correct?</string>
+    <string name="checkin_review_hint">Tap an answer to change it.</string>
+    <string name="checkin_change">Change</string>
+    <string name="checkin_nothing_added">Nothing added</string>
+    <string name="checkin_not_answered">Not answered</string>
+    <string name="checkin_medicines">Medicines</string>
+    <string name="checkin_medicines_taken">Taken: %1$d</string>
+    <string name="checkin_medicines_skipped">Skipped: %1$d</string>
+    <string name="checkin_medicines_open">Not answered: %1$d</string>
+    <string name="checkin_send">Send to my care team</string>
+    <string name="checkin_sending">Sending…</string>
+    <string name="checkin_not_sent_title">Sending did not work</string>
+    <string name="checkin_not_sent_body">The hospital may not have received your check‑in. Your answers are kept on this phone until midnight. If you feel unwell, call the hospital.</string>
+
+    <string name="checkin_thank_you">Thank you, %1$s</string>
+    <string name="checkin_thank_you_plain">Thank you</string>
+    <string name="checkin_received_title">Do not wait for an answer in the app</string>
+    <string name="checkin_finish">Done</string>
+</resources>

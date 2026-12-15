@@ -72,6 +72,9 @@ interface MedicineRepository {
     /** Saves the answer on the phone first, then tries to send it straight away. */
     suspend fun answer(doseId: String, answer: DoseAnswer, reason: SkipReason?): AnswerResult
 
+    /** Only saves the answer on the phone, for several doses at once; [sendWaiting] sends them. */
+    suspend fun saveOnPhone(doseId: String, answer: DoseAnswer, reason: SkipReason?)
+
     suspend fun undo(doseId: String): UndoResult
 
     /** Sends answers saved without internet. False when it should be tried again later. */
@@ -142,7 +145,11 @@ constructor(
         return RefreshResult.DONE
     }
 
-    override suspend fun answer(doseId: String, answer: DoseAnswer, reason: SkipReason?): AnswerResult {
+    override suspend fun saveOnPhone(doseId: String, answer: DoseAnswer, reason: SkipReason?) {
+        savePending(doseId, answer, reason)
+    }
+
+    private suspend fun savePending(doseId: String, answer: DoseAnswer, reason: SkipReason?): PendingAnswerEntity {
         val pending =
             PendingAnswerEntity(
                 doseId = doseId,
@@ -153,6 +160,11 @@ constructor(
                 problem = null,
             )
         dao.savePending(pending)
+        return pending
+    }
+
+    override suspend fun answer(doseId: String, answer: DoseAnswer, reason: SkipReason?): AnswerResult {
+        val pending = savePending(doseId, answer, reason)
         return sending.withLock {
             when (send(pending)) {
                 SendOutcome.SENT -> AnswerResult.Sent

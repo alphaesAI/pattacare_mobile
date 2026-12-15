@@ -23,6 +23,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pattacare.patient.R
+import com.pattacare.patient.feature.checkin.CheckInEntry
 import com.pattacare.patient.feature.medicines.MedicinesEntry
 import com.pattacare.patient.feature.readings.ReadingsEntry
 import com.pattacare.patient.ui.common.ComingSoonScreen
@@ -34,6 +35,7 @@ fun PattacareApp(
     profile: @Composable () -> Unit = { ProfileScreen() },
     medicines: @Composable () -> Unit = { MedicinesEntry() },
     readings: @Composable (onFullScreen: (Boolean) -> Unit) -> Unit = { ReadingsEntry(it) },
+    checkIn: @Composable (onFullScreen: (Boolean) -> Unit) -> Unit = { CheckInEntry(it) },
     openMedicines: Boolean = false,
     onOpened: () -> Unit = {},
 ) {
@@ -80,12 +82,12 @@ fun PattacareApp(
             composable<TodayRoute> { ComingSoonScreen(R.string.tab_today, R.string.today_coming) }
             composable<MedicinesRoute> { medicines() }
             composable<ReadingsRoute> { readings { fullScreen = it } }
-            composable<CheckInRoute> { ComingSoonScreen(R.string.tab_checkin, R.string.checkin_coming) }
+            composable<CheckInRoute> { checkIn { fullScreen = it } }
             composable<ProfileRoute> { profile() }
         }
     }
 }
 
-/** The frame with an empty Profile tab, for screen tests. */
+/** The frame with empty tabs, for screen tests. */
 @Composable
-internal fun BottomBarOnly() = PattacareApp(profile = {}, medicines = {}, readings = {})
+internal fun BottomBarOnly() = PattacareApp(profile = {}, medicines = {}, readings = {}, checkIn = {})

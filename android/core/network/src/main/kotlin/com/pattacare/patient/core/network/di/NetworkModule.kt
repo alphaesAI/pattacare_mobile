@@ -3,6 +3,7 @@ package com.pattacare.patient.core.network.di
 import com.pattacare.patient.core.network.AccessTokens
 import com.pattacare.patient.core.network.AuthApi
 import com.pattacare.patient.core.network.AuthInterceptor
+import com.pattacare.patient.core.network.CheckInApi
 import com.pattacare.patient.core.network.MedicinesApi
 import com.pattacare.patient.core.network.NetworkConfig
 import com.pattacare.patient.core.network.PattacareApi
@@ -74,6 +75,11 @@ object NetworkModule {
     @Singleton
     fun readingsApi(config: NetworkConfig, client: OkHttpClient): ReadingsApi =
         retrofit(config, client).create(ReadingsApi::class.java)
+
+    @Provides
+    @Singleton
+    fun checkInApi(config: NetworkConfig, client: OkHttpClient): CheckInApi =
+        retrofit(config, client).create(CheckInApi::class.java)
 
     @Provides
     @Singleton

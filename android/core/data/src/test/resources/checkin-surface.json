@@ -1,0 +1,195 @@
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "checkin-1",
+    "catalogId": "https://pattacare.com/a2ui/catalogs/checkin-mobile/v1",
+    "components": [
+      {
+        "id": "root",
+        "component": "CheckInSteps",
+        "children": [
+          "PAIN_LEVEL",
+          "PAIN_WORSENING",
+          "FEVER",
+          "EATING_DRINKING_NORMALLY",
+          "OTHER_CONCERNS",
+          "DRAIN_COLOR",
+          "TEMPERATURE",
+          "HEART_RATE",
+          "medicines",
+          "review"
+        ]
+      },
+      {
+        "id": "PAIN_LEVEL",
+        "component": "PainScale",
+        "questionId": "PAIN_LEVEL",
+        "label": "What is your pain level from 0-10?",
+        "shortLabel": "Pain",
+        "required": true,
+        "value": {
+          "@path": "/answers/PAIN_LEVEL"
+        }
+      },
+      {
+        "id": "PAIN_WORSENING",
+        "component": "YesNo",
+        "questionId": "PAIN_WORSENING",
+        "label": "Is your pain getting worse compared to yesterday?",
+        "shortLabel": "Pain worse than yesterday",
+        "required": true,
+        "value": {
+          "@path": "/answers/PAIN_WORSENING"
+        },
+        "notSure": "not-sure"
+      },
+      {
+        "id": "FEVER",
+        "component": "YesNo",
+        "questionId": "FEVER",
+        "label": "Do you have a fever or feel feverish?",
+        "shortLabel": "Fever",
+        "required": true,
+        "value": {
+          "@path": "/answers/FEVER"
+        },
+        "notSure": "not-sure"
+      },
+      {
+        "id": "EATING_DRINKING_NORMALLY",
+        "component": "YesNo",
+        "questionId": "EATING_DRINKING_NORMALLY",
+        "label": "Are you able to eat and drink normally?",
+        "shortLabel": "Eating and drinking normally",
+        "required": false,
+        "value": {
+          "@path": "/answers/EATING_DRINKING_NORMALLY"
+        },
+        "notSure": "not-sure"
+      },
+      {
+        "id": "OTHER_CONCERNS",
+        "component": "ShortText",
+        "questionId": "OTHER_CONCERNS",
+        "label": "Anything else you want to tell your care team?",
+        "shortLabel": "Anything else you want to tell your care team?",
+        "required": false,
+        "value": {
+          "@path": "/answers/OTHER_CONCERNS"
+        },
+        "maxLength": 300
+      },
+      {
+        "id": "DRAIN_COLOR",
+        "component": "DrainPicker",
+        "questionId": "DRAIN_COLOR",
+        "label": "What is the appearance and color of your abdominal drain fluid?",
+        "shortLabel": "Drain fluid",
+        "required": false,
+        "value": {
+          "@path": "/answers/DRAIN_COLOR"
+        },
+        "notSure": "not-sure",
+        "choices": [
+          {
+            "code": "serous",
+            "label": "Clear"
+          },
+          {
+            "code": "serosanguinous",
+            "label": "Pink"
+          },
+          {
+            "code": "cloudy_brown",
+            "label": "Cloudy or brown"
+          },
+          {
+            "code": "bilious",
+            "label": "Green"
+          }
+        ]
+      },
+      {
+        "id": "TEMPERATURE",
+        "component": "Measurement",
+        "questionId": "TEMPERATURE",
+        "label": "What is your temperature today?",
+        "shortLabel": "Temperature",
+        "required": false,
+        "value": {
+          "@path": "/answers/TEMPERATURE"
+        },
+        "notSure": "not-sure",
+        "units": [
+          {
+            "code": "Cel",
+            "label": "°C",
+            "min": 30,
+            "max": 45,
+            "decimals": 1
+          },
+          {
+            "code": "[degF]",
+            "label": "°F",
+            "min": 86,
+            "max": 113,
+            "decimals": 1
+          }
+        ]
+      },
+      {
+        "id": "HEART_RATE",
+        "component": "Measurement",
+        "questionId": "HEART_RATE",
+        "label": "What is your resting pulse?",
+        "shortLabel": "Pulse",
+        "required": false,
+        "value": {
+          "@path": "/answers/HEART_RATE"
+        },
+        "notSure": "not-sure",
+        "units": [
+          {
+            "code": "/min",
+            "label": "beats per minute",
+            "min": 20,
+            "max": 250,
+            "decimals": 0
+          }
+        ]
+      },
+      {
+        "id": "medicines",
+        "component": "MedicineChecklist"
+      },
+      {
+        "id": "review",
+        "component": "ReviewAnswers",
+        "questionIds": [
+          "PAIN_LEVEL",
+          "PAIN_WORSENING",
+          "FEVER",
+          "EATING_DRINKING_NORMALLY",
+          "OTHER_CONCERNS",
+          "DRAIN_COLOR",
+          "TEMPERATURE",
+          "HEART_RATE"
+        ],
+        "onSubmit": {
+          "event": {
+            "name": "submit",
+            "context": {
+              "checkinId": "aaf10a07a619f4439fead349334a4f0d",
+              "answers": {
+                "@path": "/answers"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "dataModel": {
+      "answers": {}
+    }
+  }
+}

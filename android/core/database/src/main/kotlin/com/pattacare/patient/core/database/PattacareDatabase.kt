@@ -23,16 +23,20 @@ import javax.inject.Singleton
         ReadingLimitEntity::class,
         ReadingRulesEntity::class,
         ReadingRefreshEntity::class,
+        CheckInEntity::class,
     ],
-    version = 2,
-    // Version 2 only adds the reading tables, so Room writes the migration from the saved layouts.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    // Version 2 only adds the reading tables and version 3 the check-in table, so Room writes the
+    // migrations from the saved layouts.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
     exportSchema = true,
 )
 abstract class PattacareDatabase : RoomDatabase() {
     abstract fun medicineDao(): MedicineDao
 
     abstract fun readingDao(): ReadingDao
+
+    abstract fun checkInDao(): CheckInDao
 }
 
 @Module
@@ -52,4 +56,7 @@ object DatabaseModule {
 
     @Provides
     fun readingDao(database: PattacareDatabase): ReadingDao = database.readingDao()
+
+    @Provides
+    fun checkInDao(database: PattacareDatabase): CheckInDao = database.checkInDao()
 }

@@ -7,6 +7,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.pattacare.patient.core.data.DefaultServerRepository
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.checkin.CheckInRepository
+import com.pattacare.patient.core.data.checkin.DefaultCheckInRepository
 import com.pattacare.patient.core.data.medicines.DefaultMedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.DefaultReadingRepository
@@ -48,6 +50,9 @@ interface DataModule {
 
     @Binds
     fun readingRepository(repository: DefaultReadingRepository): ReadingRepository
+
+    @Binds
+    fun checkInRepository(repository: DefaultCheckInRepository): CheckInRepository
 
     @Binds
     fun sessionStore(store: EncryptedSessionStore): SessionStore

@@ -9,7 +9,6 @@
     <string name="tab_profile">Profile</string>
 
     <string name="today_coming">Your day at a glance will appear here: doses due, today\'s check-in and your latest readings.</string>
-    <string name="checkin_coming">Your daily recovery check-in will appear here.</string>
 
     <string name="profile_app_version_label">App version</string>
     <string name="profile_connection_label">Connection</string>

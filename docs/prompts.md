@@ -760,3 +760,45 @@ ok go ahead with the sign-out warning
 ```text
 ok go ahead
 ```
+
+### 120. 20:38
+
+```text
+is any thing is running in thebackground pleas stop it if that required to run explain me ok and thisthe PAT token :[token removed] , after pushing the code the check the CI ok after that proceedwith next step
+```
+
+### 121. 20:54
+
+```text
+ok go ahead with the Check-in screens you designed is good but there is no A2UI implementation as wedesigned earlyer i will provide the designswedesined earlier '/home/mi/pattacare-testing/PattaCare_A2UI_Designs.html' '/home/mi/pattacare-testing/PattaCare_A2UI_Previews.html' this two designs and this two i liked some one them ou understand waht i am saying and also i dont knoe the whatthedesignsit as in the A2UI so if i want to see all the designs where can isee it canyou explainmeyou understand waht i am saying explain me dont implementuntil i say ok
+```
+
+### 122. 21:21
+
+```text
+sorry i dont like the desings you finalized can i tell which designes should be used i will tell ok in this desings : '/home/mi/pattacare-testing/PattaCare_A2UI_Designs.html' i want : 1st good morning  page , 2nd pain level design with emoji desing , 3rd temperature deign , 4th colour is the fluid in your drain , 5th is everything is correct screen,in this desing page i want this type this designs : 1st body pain map screen, 2nd Please take a clear photo of your wound screen ,3rd Medicine checklist, this are the desings i want in the chechin form and remaing question which are  having yes are no desing keep it ok you understand what i am saying explain e dont implement until i say what i said analyze it and explaine dont implemen tuntil i say ok
+```
+
+### 123. 21:25
+
+```text
+ok go ahead and redraw the Check-in design
+```
+
+### 124. 21:30
+
+```text
+ok proceed
+```
+
+### 125. 21:59
+
+```text
+ok i tapped allow, go ahead with the phone test
+```
+
+### 126. 22:16
+
+```text
+ok commit it and push with same PAT, then check CI
+```

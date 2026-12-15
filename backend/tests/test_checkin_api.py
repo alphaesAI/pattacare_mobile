@@ -77,6 +77,7 @@ def test_todays_checkin_as_a2ui_cards(api: TestClient) -> None:
         "FEVER",
         "EATING_DRINKING_NORMALLY",
         "OTHER_CONCERNS",
+        "medicines",
         "review",
     ]
 
@@ -88,7 +89,21 @@ def test_surgery_specific_questions_come_from_the_main_system(
 
     children = today(api)["a2ui"]["createSurface"]["components"][0]["children"]
 
-    assert children[-4:] == ["DRAIN_COLOR", "TEMPERATURE", "HEART_RATE", "review"]
+    assert children[-5:] == ["DRAIN_COLOR", "TEMPERATURE", "HEART_RATE", "medicines", "review"]
+
+
+@pytest.mark.parametrize(
+    ("sent", "shown"), [(6, 6), (0, 0), (None, None), (-1, None), ("6", None), (True, None)]
+)
+def test_the_surgery_day_is_passed_on_or_left_out(
+    api: TestClient, main: FakeMainSystem, patient_id: str, sent: Any, shown: int | None
+) -> None:
+    main.surgery_days[patient_id] = sent
+
+    assert today(api)["surgery_day"] == shown
+
+    main.done_today.add(patient_id)
+    assert today(api)["surgery_day"] == shown
 
 
 def test_already_done_today(api: TestClient, main: FakeMainSystem, patient_id: str) -> None:

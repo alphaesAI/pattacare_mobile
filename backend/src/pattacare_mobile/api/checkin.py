@@ -41,6 +41,9 @@ class TodayOut(BaseModel):
     a2ui: dict[str, Any] | None = Field(
         description="One A2UI 1.0 createSurface message with today's cards, when state is ready"
     )
+    surgery_day: int | None = Field(
+        default=None, description="Days since the operation, when the main system knows it"
+    )
 
 
 class SubmitIn(BaseModel):
@@ -97,7 +100,11 @@ async def today(service: Service, token: Token) -> TodayOut:
             ) from exc
         raise
     return TodayOut(
-        state=view.state, message=view.message, checkin_id=view.checkin_id, a2ui=view.a2ui
+        state=view.state,
+        message=view.message,
+        checkin_id=view.checkin_id,
+        a2ui=view.a2ui,
+        surgery_day=view.surgery_day,
     )
 
 

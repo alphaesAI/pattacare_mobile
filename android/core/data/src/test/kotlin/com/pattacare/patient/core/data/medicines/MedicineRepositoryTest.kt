@@ -235,4 +235,17 @@ class MedicineRepositoryTest {
         assertTrue(snapshot.medicines.isEmpty() && snapshot.answers.isEmpty() && snapshot.pending.isEmpty())
         assertNull(snapshot.zone)
     }
+
+    @Test
+    fun `answers from the check-in are only saved on the phone, and sent together`() = runTest {
+        prescribe()
+        repository.refresh()
+
+        repository.saveOnPhone(noonDose, DoseAnswer.SKIPPED, SkipReason.RAN_OUT)
+        assertTrue(api.sent.isEmpty())
+        assertEquals(DoseStatus.SKIPPED, today().doses[1].status)
+
+        assertTrue(repository.sendWaiting())
+        assertEquals("ran_out", api.sent.single().skipReason)
+    }
 }

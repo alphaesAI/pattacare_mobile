@@ -42,6 +42,7 @@ class ReminderCoordinatorTest {
     private val clock = TestClock(Instant.parse("2026-12-13T12:00:00+05:30"))
     private val repository = FakeMedicineRepository(snapshot(medicine("mr-1", "Amoxicillin 500 mg", "13:00")), clock)
     private val readings = FakeReadingRepository()
+    private val checkIn = FakeCheckInRepository()
     private val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
 
     private class FakeSession(initial: SessionState) : SessionRepository {
@@ -97,6 +98,7 @@ class ReminderCoordinatorTest {
                 session,
                 repository,
                 readings,
+                checkIn,
                 Reminders(context, repository, clock),
                 BackgroundWork(context),
                 backgroundScope.plus(UnconfinedTestDispatcher(testScheduler)),
@@ -106,6 +108,7 @@ class ReminderCoordinatorTest {
         // While the app is still reading the saved sign-in, nothing is cleared.
         assertFalse(repository.cleared)
         assertFalse(readings.cleared)
+        assertFalse(checkIn.cleared)
 
         session.state.value = SessionState.SignedIn
         assertNotNull(alarms.peekNextScheduledAlarm())
@@ -117,6 +120,7 @@ class ReminderCoordinatorTest {
         session.signOut()
         assertEquals(listOf(WorkInfo.State.CANCELLED), sendingReadings())
         assertTrue(readings.cleared)
+        assertTrue(checkIn.cleared)
         assertTrue(repository.cleared)
         assertNull(alarms.peekNextScheduledAlarm())
     }

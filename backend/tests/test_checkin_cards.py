@@ -1,6 +1,8 @@
 """Questions to A2UI cards, answer checks, and answers to FHIR. No servers."""
 
 import copy
+import json
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -40,7 +42,7 @@ def test_each_question_gets_the_right_card() -> None:
         ("FEVER", "YesNo"),
         ("EATING_DRINKING_NORMALLY", "YesNo"),
         ("OTHER_CONCERNS", "ShortText"),
-        ("DRAIN_COLOR", "ChoiceCards"),
+        ("DRAIN_COLOR", "DrainPicker"),
         ("TEMPERATURE", "Measurement"),
         ("HEART_RATE", "Measurement"),
     ]
@@ -54,11 +56,11 @@ def test_the_a2ui_message() -> None:
     created = message["createSurface"]
     assert created["catalogId"] == CATALOG_ID
     assert created["dataModel"] == {"answers": {}}
-    root, *cards, review = created["components"]
+    root, *cards, medicines, review = created["components"]
     assert root == {
         "id": "root",
         "component": "CheckInSteps",
-        "children": [q.id for q in found] + ["review"],
+        "children": [q.id for q in found] + ["medicines", "review"],
     }
     pain, worse = cards[0], cards[1]
     assert pain["value"] == {"@path": "/answers/PAIN_LEVEL"}
@@ -66,7 +68,12 @@ def test_the_a2ui_message() -> None:
     assert "notSure" not in pain
     assert worse["notSure"] == NOT_SURE
     drain = cards[5]
-    assert drain["choices"][0] == {"code": "serous", "label": "Clear / Serous"}
+    assert [c["label"] for c in drain["choices"]] == ["Clear", "Pink", "Cloudy or brown", "Green"]
+    assert drain["choices"][0] == {"code": "serous", "label": "Clear"}
+    assert pain["shortLabel"] == "Pain"
+    assert cards[4]["shortLabel"] == cards[4]["label"]
+    # It holds no answers: the app saves them as medicine answers.
+    assert medicines == {"id": "medicines", "component": "MedicineChecklist"}
     temperature = cards[6]
     assert [u["label"] for u in temperature["units"]] == ["°C", "°F"]
     assert cards[4]["maxLength"] == 300
@@ -75,6 +82,17 @@ def test_the_a2ui_message() -> None:
         "checkinId": checkin_id(found),
         "answers": {"@path": "/answers"},
     }
+
+
+def test_a_drain_question_with_other_choices_gets_ordinary_choice_cards() -> None:
+    drain = copy.deepcopy(WHIPPLE_EXTRA[0])
+    drain["answerOption"].append({"valueCoding": {"code": "red", "display": "Bright red"}})
+
+    (found,) = questions_from(with_items(drain))
+
+    assert found.component == "ChoiceCards"
+    assert found.choices[0] == ("serous", "Clear / Serous")
+    assert found.choices[-1] == ("red", "Bright red")
 
 
 def test_the_checkin_id_changes_when_the_questions_change() -> None:
@@ -93,6 +111,8 @@ def test_the_checkin_id_changes_when_the_questions_change() -> None:
         {"linkId": "FEVER", "text": "Fever?", "type": "boolean", "enableWhen": [{}]},
         {"linkId": "GROUP", "text": "Group", "type": "group", "item": [{}]},
         {"linkId": "1bad", "text": "Bad id", "type": "boolean"},
+        {"linkId": "review", "text": "Same id as the last screen", "type": "boolean"},
+        {"linkId": "medicines", "text": "Same id as the checklist", "type": "boolean"},
         {"linkId": "EMPTY", "text": "  ", "type": "boolean"},
         {
             "linkId": "ONE_CHOICE",
@@ -242,3 +262,13 @@ def test_typed_text_that_says_not_sure_stays_text() -> None:
 
     assert items["OTHER_CONCERNS"]["answer"] == [{"valueString": NOT_SURE}]
     assert "extension" not in items["OTHER_CONCERNS"]
+
+
+# The app's tests read this same file, so a change of the message is noticed on both sides.
+APP_EXAMPLE = (
+    Path(__file__).parents[2] / "android/core/data/src/test/resources/checkin-surface.json"
+)
+
+
+def test_the_app_is_tested_with_the_message_we_really_send() -> None:
+    assert json.loads(APP_EXAMPLE.read_text()) == surface(questions(), "checkin-1")

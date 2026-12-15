@@ -20,12 +20,14 @@ Today's questions for one patient.
 ```json
 {
   "questionnaire": { "resourceType": "Questionnaire", "url": "...", "version": "1.0", "item": ["..."] },
-  "done_today": false
+  "done_today": false,
+  "surgery_day": 6
 }
 ```
 
 - `questionnaire`: the FHIR Questionnaire exactly as the written check-in uses it today, with the surgery-specific and rule-engine questions already added
 - `done_today`: true when today's check-in was already saved, from the app or from WhatsApp
+- `surgery_day` (optional): whole days since the operation, for "It is day 6 after your surgery" in the app. Leave it out or send `null` when it is not known; the app then shows no day.
 
 **404:** the patient is unknown, or has no active care episode, so there is no check-in.
 

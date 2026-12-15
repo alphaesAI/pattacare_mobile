@@ -1,12 +1,15 @@
 package com.pattacare.patient.ui.profile
 
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
 import com.pattacare.patient.core.data.medicines.PendingAnswer
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.readings.ReadingsSnapshot
 import com.pattacare.patient.core.data.session.SessionRepository
+import com.pattacare.patient.core.model.CheckInAnswer
+import com.pattacare.patient.core.model.CheckInStep
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.Reading
@@ -79,6 +82,8 @@ class ProfileViewModelTest {
 
         override suspend fun answer(doseId: String, answer: DoseAnswer, reason: SkipReason?) = error("not used")
 
+        override suspend fun saveOnPhone(doseId: String, answer: DoseAnswer, reason: SkipReason?) = error("not used")
+
         override suspend fun undo(doseId: String) = error("not used")
 
         override suspend fun sendWaiting() = error("not used")
@@ -100,7 +105,20 @@ class ProfileViewModelTest {
         override suspend fun clear() = Unit
     }
 
+    private class FakeCheckInRepository : CheckInRepository {
+        override val unsent = MutableStateFlow(false)
+
+        override suspend fun today() = error("not used")
+
+        override suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer) = error("not used")
+
+        override suspend fun send() = error("not used")
+
+        override suspend fun clear() = Unit
+    }
+
     private val session = FakeSession()
+    private val checkIn = FakeCheckInRepository()
     private val medicines = FakeMedicines()
     private val readings = FakeReadings()
 
@@ -126,7 +144,8 @@ class ProfileViewModelTest {
 
     @Test
     fun `shows checking, then the answer`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings)
+        val viewModel =
+            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn)
 
         assertEquals(ConnectionState.Checking, viewModel.connection.value)
         advanceUntilIdle()
@@ -136,7 +155,7 @@ class ProfileViewModelTest {
     @Test
     fun `try again checks once more`() = runTest(dispatcher) {
         val server = FakeServer(ServerStatus.Offline)
-        val viewModel = ProfileViewModel(server, session, medicines, readings)
+        val viewModel = ProfileViewModel(server, session, medicines, readings, checkIn)
         advanceUntilIdle()
         server.answer = ServerStatus.Online("0.1.0")
 
@@ -149,7 +168,8 @@ class ProfileViewModelTest {
 
     @Test
     fun `opening the profile loads the patient, and sign out reaches the session`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings)
+        val viewModel =
+            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn)
         advanceUntilIdle()
 
         assertEquals("Test Patient", viewModel.patient.value?.name)
@@ -158,8 +178,8 @@ class ProfileViewModelTest {
     }
 
     @Test
-    fun `only a waiting answer or reading counts as not sent`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings)
+    fun `only a waiting answer, reading or check-in counts as not sent`() = runTest(dispatcher) {
+        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings, checkIn)
         advanceUntilIdle()
         assertEquals(false, viewModel.unsent.value)
 
@@ -175,6 +195,13 @@ class ProfileViewModelTest {
 
         readings.snapshot.value = ReadingsSnapshot()
         medicines.snapshot.update { it.copy(pending = mapOf("d1" to answer(Sending.WAITING))) }
+        advanceUntilIdle()
+        assertEquals(true, viewModel.unsent.value)
+
+        medicines.snapshot.update { it.copy(pending = emptyMap()) }
+        advanceUntilIdle()
+        assertEquals(false, viewModel.unsent.value)
+        checkIn.unsent.value = true
         advanceUntilIdle()
         assertEquals(true, viewModel.unsent.value)
     }

@@ -51,6 +51,7 @@ class TodayView:
     message: str | None
     checkin_id: str | None = None
     a2ui: dict[str, Any] | None = None
+    surgery_day: int | None = None
 
 
 class QuestionsChangedError(Exception):
@@ -92,7 +93,7 @@ class CheckInService:
         except NoCheckInError:
             return TodayView(CheckInState.NONE, NONE_TODAY)
         if todays.done_today:
-            return TodayView(CheckInState.DONE, DONE_TODAY)
+            return TodayView(CheckInState.DONE, DONE_TODAY, surgery_day=todays.surgery_day)
         try:
             questions = questions_from(todays.questionnaire)
         except NoCardError:
@@ -104,6 +105,7 @@ class CheckInService:
             None,
             fingerprint,
             surface(questions, f"checkin-{fingerprint}"),
+            todays.surgery_day,
         )
 
     async def submit(

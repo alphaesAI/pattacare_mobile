@@ -110,6 +110,7 @@ dependencies {
     implementation(project(":feature:signin"))
     implementation(project(":feature:medicines"))
     implementation(project(":feature:readings"))
+    implementation(project(":feature:checkin"))
     implementation(project(":core:reminders"))
     implementation(libs.androidx.work.runtime)
     implementation(libs.androidx.hilt.work)

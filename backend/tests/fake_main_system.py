@@ -71,6 +71,7 @@ WHIPPLE_EXTRA = [
 class FakeMainSystem:
     questionnaires: dict[str, dict[str, Any]] = field(default_factory=dict)  # patient ID -> Q
     done_today: set[str] = field(default_factory=set)
+    surgery_days: dict[str, Any] = field(default_factory=dict)  # patient ID -> day
     saved: dict[str, dict[str, Any]] = field(default_factory=dict)  # submission ID -> request
     calls: list[str] = field(default_factory=list)
     down: bool = False
@@ -101,7 +102,11 @@ class FakeMainSystem:
         if request.method == "GET" and action == "checkin":
             return httpx2.Response(
                 200,
-                json={"questionnaire": questionnaire, "done_today": patient_id in self.done_today},
+                json={
+                    "questionnaire": questionnaire,
+                    "done_today": patient_id in self.done_today,
+                    "surgery_day": self.surgery_days.get(patient_id),
+                },
             )
         if request.method == "POST" and action == "checkins":
             return self._save(patient_id, json.loads(request.content))

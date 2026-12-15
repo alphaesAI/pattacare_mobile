@@ -1,9 +1,12 @@
 """Today's check-in as A2UI cards (https://a2ui.org, version 1.0), and the answers back as FHIR.
 
 The cards come from PattaCare's own card set (the catalogue below), the same set as the earlier
-web design: PainScale, YesNo, ChoiceCards, Measurement, ShortText, then ReviewAnswers. The app
-draws only these and refuses anything else, so a message can never draw something we did not
-build.
+web design: PainScale, YesNo, ChoiceCards, DrainPicker, Measurement, ShortText, then
+MedicineChecklist and ReviewAnswers. The app draws only these and refuses anything else, so a
+message can never draw something we did not build.
+
+MedicineChecklist holds no answers of the check-in: the app fills it with today's doses and saves
+them as medicine answers (`POST /v1/medicines/doses`), so a dose is never recorded in two places.
 
 All of today's cards are sent in one `createSurface` message. A `CheckInSteps` component lists
 them in order, so the app can move between them without the network. The answers are kept in
@@ -56,6 +59,35 @@ UNITS: dict[str, tuple[Unit, ...]] = {
     "DRAIN_OUTPUT_ML": (Unit("mL", "mL", 0, 5000, 0),),
 }
 
+# The drain card shows a picture and plain words for each colour. The codes are the main
+# system's; with any other choices the question becomes ordinary choice cards.
+DRAIN_LABELS = {
+    "serous": "Clear",
+    "serosanguinous": "Pink",
+    "cloudy_brown": "Cloudy or brown",
+    "bilious": "Green",
+}
+
+# A few words for the "Is everything correct?" list. Other questions are listed in full.
+SHORT_LABELS = {
+    "PAIN_LEVEL": "Pain",
+    "PAIN_WORSENING": "Pain worse than yesterday",
+    "FEVER": "Fever",
+    "CHILLS": "Chills or shivering",
+    "EATING_DRINKING_NORMALLY": "Eating and drinking normally",
+    "VOMITING": "Vomited",
+    "ABDOMINAL_PAIN_SWELLING": "More belly pain or swelling",
+    "WOUND_ISSUES": "Wound problem",
+    "URINATING_NORMALLY": "Passing urine normally",
+    "MOBILITY_AS_EXPECTED": "Moving as expected",
+    "TEMPERATURE": "Temperature",
+    "HEART_RATE": "Pulse",
+    "DRAIN_COLOR": "Drain fluid",
+    "DRAIN_OUTPUT_ML": "Drain amount",
+}
+
+_WITH_CHOICES = ("ChoiceCards", "DrainPicker")
+
 
 class NoCardError(Exception):
     """A question has no card that fits. The check-in is then not shown in the app."""
@@ -76,13 +108,17 @@ class Question:
 
     def check(self, value: Any) -> Any:
         """The answer to keep. Raises UnusableAnswerError for anything the card does not offer."""
-        if value == NOT_SURE and self.component in ("YesNo", "ChoiceCards", "Measurement"):
+        if value == NOT_SURE and self.component in (
+            "YesNo",
+            "Measurement",
+            *_WITH_CHOICES,
+        ):
             return value
         if self.component == "PainScale" and type(value) is int and 0 <= value <= 10:
             return value
         if self.component == "YesNo" and type(value) is bool:
             return value
-        if self.component == "ChoiceCards" and type(value) is str and value in dict(self.choices):
+        if self.component in _WITH_CHOICES and type(value) is str and value in dict(self.choices):
             return value
         if self.component == "ShortText" and type(value) is str:
             # Control characters cannot be stored; joiners stay, because Tamil and emoji need them.
@@ -142,7 +178,11 @@ def _choices(item: dict[str, Any]) -> tuple[tuple[str, str], ...]:
 def _question(item: dict[str, Any]) -> Question:
     """The card for one item of a FHIR Questionnaire."""
     link_id, label, kind = item.get("linkId"), item.get("text"), item.get("type")
-    if not isinstance(link_id, str) or not _QUESTION_ID.match(link_id):
+    if (
+        not isinstance(link_id, str)
+        or not _QUESTION_ID.match(link_id)
+        or link_id in ("root", "medicines", "review")  # the surface's own components
+    ):
         raise NoCardError("a question has no usable id")
     if not isinstance(label, str) or not label.strip() or len(label) > MAX_LABEL_LENGTH:
         raise NoCardError(f"{link_id}: the question text is not usable")
@@ -156,7 +196,11 @@ def _question(item: dict[str, Any]) -> Question:
     if kind == "boolean":
         return Question(link_id, "YesNo", text, required)
     if kind == "choice":
-        return Question(link_id, "ChoiceCards", text, required, choices=_choices(item))
+        choices = _choices(item)
+        if link_id == "DRAIN_COLOR" and {code for code, _ in choices} == set(DRAIN_LABELS):
+            plain = tuple((code, DRAIN_LABELS[code]) for code, _ in choices)
+            return Question(link_id, "DrainPicker", text, required, choices=plain)
+        return Question(link_id, "ChoiceCards", text, required, choices=choices)
     if kind in ("integer", "decimal") and link_id in UNITS:
         return Question(link_id, "Measurement", text, required, units=UNITS[link_id])
     if kind in ("string", "text"):
@@ -191,6 +235,7 @@ def _card(question: Question) -> dict[str, Any]:
         "component": question.component,
         "questionId": question.id,
         "label": question.label,
+        "shortLabel": SHORT_LABELS.get(question.id, question.label),
         "required": question.required,
         "value": value,
     }
@@ -219,17 +264,18 @@ def surface(questions: list[Question], surface_id: str) -> dict[str, Any]:
             }
         },
     }
+    medicines = {"id": "medicines", "component": "MedicineChecklist"}
     root = {
         "id": "root",
         "component": "CheckInSteps",
-        "children": [*(c["id"] for c in cards), "review"],
+        "children": [*(c["id"] for c in cards), "medicines", "review"],
     }
     return {
         "version": A2UI_VERSION,
         "createSurface": {
             "surfaceId": surface_id,
             "catalogId": CATALOG_ID,
-            "components": [root, *cards, review],
+            "components": [root, *cards, medicines, review],
             "dataModel": {"answers": {}},
         },
     }
@@ -266,7 +312,7 @@ def response_items(questions: list[Question], answers: dict[str, Any]) -> list[d
             pass  # not answered: the item says only that it was asked
         elif answer == NOT_SURE and q.component != "ShortText":
             item["extension"] = [NOT_KNOWN]
-        elif q.component in ("ShortText", "ChoiceCards"):
+        elif q.component in ("ShortText", *_WITH_CHOICES):
             item["answer"] = [{"valueString": answer}]
         elif q.component == "YesNo":
             item["answer"] = [{"valueBoolean": answer}]

@@ -3,6 +3,7 @@ package com.pattacare.patient.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.SessionRepository
@@ -33,16 +34,18 @@ constructor(
     private val session: SessionRepository,
     medicines: MedicineRepository,
     readings: ReadingRepository,
+    checkIn: CheckInRepository,
 ) : ViewModel() {
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Checking)
     val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
 
     val patient: StateFlow<Patient?> = session.patient
 
-    /** Readings or medicine answers are only on this phone, and sign-out removes them. */
+    /** Readings, medicine or check-in answers are only on this phone, and sign-out removes them. */
     val unsent: StateFlow<Boolean> =
-        combine(medicines.snapshot, readings.snapshot) { answers, saved ->
-            answers.pending.values.any { it.sending == Sending.WAITING } ||
+        combine(medicines.snapshot, readings.snapshot, checkIn.unsent) { answers, saved, checkInUnsent ->
+            checkInUnsent ||
+                answers.pending.values.any { it.sending == Sending.WAITING } ||
                 saved.readings.any { it.sending == Sending.WAITING }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
 

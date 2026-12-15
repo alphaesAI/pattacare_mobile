@@ -46,6 +46,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B4, part 2](steps/b4-on-the-real-medplum.md) | Medicines access on the real Medplum server (approval A5) | A5 done; A6 waiting |
 | [B5, part 2](steps/b5-on-the-real-medplum.md) | Readings access on the real Medplum server (approval A9), and a fix to the A5 rule | Done |
 | [A3](steps/a3-readings.md) | Readings screen: add a reading, also without internet, see all readings, delete a wrong one | Done; tested on a real phone with the real Medplum |
+| [A4](steps/a4-checkin.md) | Check-in screens, part 1: the question cards, the medicine checklist and sending | Done; tested on a real phone with made-up questions; real use waits for A12 |
 
 ## Rules for these documents
 

@@ -1,5 +1,6 @@
 package com.pattacare.patient.core.reminders
 
+import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.medicines.AnswerResult
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
@@ -10,6 +11,8 @@ import com.pattacare.patient.core.data.readings.DeleteResult
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.readings.ReadingsSnapshot
 import com.pattacare.patient.core.data.readings.SaveResult
+import com.pattacare.patient.core.model.CheckInAnswer
+import com.pattacare.patient.core.model.CheckInStep
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.Medicine
 import com.pattacare.patient.core.model.ReadingType
@@ -60,6 +63,8 @@ class FakeMedicineRepository(initial: MedicinesSnapshot, private val clock: Cloc
         return AnswerResult.SavedOnPhone
     }
 
+    override suspend fun saveOnPhone(doseId: String, answer: DoseAnswer, reason: SkipReason?) = error("not used")
+
     override suspend fun undo(doseId: String) = UndoResult.Done
 
     override suspend fun sendWaiting() = true
@@ -82,6 +87,21 @@ class FakeReadingRepository : ReadingRepository {
     override suspend fun delete(id: String) = DeleteResult.Done
 
     override suspend fun sendWaiting() = true
+
+    override suspend fun clear() {
+        cleared = true
+    }
+}
+
+class FakeCheckInRepository : CheckInRepository {
+    override val unsent = MutableStateFlow(false)
+    var cleared = false
+
+    override suspend fun today() = error("not used")
+
+    override suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer) = error("not used")
+
+    override suspend fun send() = error("not used")
 
     override suspend fun clear() {
         cleared = true

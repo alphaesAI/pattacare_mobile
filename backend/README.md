@@ -55,7 +55,7 @@ All need `Authorization: Bearer <access token>`. The questions and the scoring b
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /v1/checkin/today` | `state`: `ready` with one A2UI 1.0 message holding today's cards, or `done`, `none` or `unavailable` with a message |
+| `GET /v1/checkin/today` | `state`: `ready` with one A2UI 1.0 message holding today's cards, or `done`, `none` or `unavailable` with a message. `surgery_day` when the main system sends it. |
 | `POST /v1/checkin` | `checkin_id` (from today), a one-time `submission_id` made by the phone, and the `answers`. Says `received` only when the main system saved it. Sending again saves once. |
 
 ## Give a patient a one-time code

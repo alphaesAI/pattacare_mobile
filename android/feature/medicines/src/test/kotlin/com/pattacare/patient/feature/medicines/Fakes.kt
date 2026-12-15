@@ -41,6 +41,8 @@ class FakeRepository : MedicineRepository {
         return answerResult
     }
 
+    override suspend fun saveOnPhone(doseId: String, answer: DoseAnswer, reason: SkipReason?) = error("not used")
+
     override suspend fun undo(doseId: String) = undoResult
 
     override suspend fun sendWaiting() = true

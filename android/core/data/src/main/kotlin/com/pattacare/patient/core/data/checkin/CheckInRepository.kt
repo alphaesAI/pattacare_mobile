@@ -1,0 +1,281 @@
+package com.pattacare.patient.core.data.checkin
+
+import com.pattacare.patient.core.data.medicines.DEFAULT_ZONE
+import com.pattacare.patient.core.data.medicines.MedicineRepository
+import com.pattacare.patient.core.database.CheckInDao
+import com.pattacare.patient.core.database.CheckInEntity
+import com.pattacare.patient.core.model.CheckInAnswer
+import com.pattacare.patient.core.model.CheckInForm
+import com.pattacare.patient.core.model.CheckInStep
+import com.pattacare.patient.core.network.CheckInApi
+import com.pattacare.patient.core.network.CheckInTodayResponse
+import com.pattacare.patient.core.network.SendCheckInRequest
+import com.pattacare.patient.core.network.apiError
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import retrofit2.Response
+import java.io.IOException
+import java.time.Clock
+import java.time.LocalDate
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** The check-in saved on this phone, with the answers so far. */
+data class SavedCheckIn(
+    val day: LocalDate,
+    val form: CheckInForm,
+    val answers: Map<String, CheckInAnswer>,
+    val surgeryDay: Int?,
+)
+
+/** Today's check-in, as far as the phone knows. */
+sealed interface CheckInToday {
+    data class Ready(val checkIn: SavedCheckIn) : CheckInToday
+
+    data class Done(val surgeryDay: Int?) : CheckInToday
+
+    /** No check-in for this patient today. */
+    data class None(val message: String?) : CheckInToday
+
+    /** A question has no card in this app: the patient calls the hospital or uses its link. */
+    data class CannotShow(val message: String?) : CheckInToday
+
+    data object NoInternet : CheckInToday
+
+    data class ServiceProblem(val message: String?) : CheckInToday
+}
+
+sealed interface SendCheckInResult {
+    /** The hospital saved it. [message] is the backend's, and is shown as it is. */
+    data class Received(val message: String) : SendCheckInResult
+
+    /** An earlier try did reach the hospital; changes made after it did not. */
+    data object AlreadyReceived : SendCheckInResult
+
+    /** Not known to be saved. The answers stay on the phone until midnight. */
+    data object NotSent : SendCheckInResult
+
+    /** The hospital changed the questions: today's check-in must be loaded again. */
+    data object QuestionsChanged : SendCheckInResult
+
+    /** Midnight passed, or there is no check-in any more. */
+    data object NoLongerToday : SendCheckInResult
+}
+
+interface CheckInRepository {
+    /** True while answers are on this phone that the hospital does not have. */
+    val unsent: Flow<Boolean>
+
+    /** Asks the backend, and keeps the questions on the phone. Without internet: what is saved. */
+    suspend fun today(): CheckInToday
+
+    /** Keeps one answer on the phone, and returns all of them. */
+    suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer): SavedCheckIn?
+
+    suspend fun send(): SendCheckInResult
+
+    /** For sign-out: nothing about the patient stays on the phone. */
+    suspend fun clear()
+}
+
+@Singleton
+class DefaultCheckInRepository
+@Inject
+constructor(
+    private val api: CheckInApi,
+    private val dao: CheckInDao,
+    private val medicines: MedicineRepository,
+    private val clock: Clock,
+) : CheckInRepository {
+    /** One change at a time, so an answer is never lost to another one. */
+    private val changes = Mutex()
+
+    /** Counts sign-outs: an answer from the backend that arrives after one is thrown away. */
+    private val signOuts = AtomicInteger()
+
+    override val unsent: Flow<Boolean> =
+        dao.saved().map { it != null && !it.done && it.answers != NO_ANSWERS && it.epochDay == day().toEpochDay() }
+
+    /** The hospital's day: a check-in belongs to one day, and ends at the hospital's midnight. */
+    private suspend fun day(): LocalDate =
+        clock.instant().atZone(medicines.snapshot.first().zone ?: DEFAULT_ZONE).toLocalDate()
+
+    private suspend fun saved(): CheckInEntity? {
+        val saved = dao.saved().first() ?: return null
+        if (saved.epochDay == day().toEpochDay()) return saved
+        dao.clear()
+        return null
+    }
+
+    override suspend fun today(): CheckInToday {
+        val signedIn = signOuts.get()
+        // Not inside the lock: saving an answer never waits for the internet.
+        val response =
+            try {
+                withTimeoutOrNull(PATIENCE_MS) { api.today() }
+            } catch (_: IOException) {
+                null
+            }
+        return changes.withLock {
+            when {
+                signOuts.get() != signedIn -> CheckInToday.NoInternet
+                response == null -> onPhone() ?: CheckInToday.NoInternet
+                else -> read(response)
+            }
+        }
+    }
+
+    private suspend fun read(response: Response<CheckInTodayResponse>): CheckInToday {
+        val body = response.body()
+        if (!response.isSuccessful || body == null) {
+            return onPhone() ?: CheckInToday.ServiceProblem(response.apiError().message)
+        }
+        return when (body.state) {
+            "ready" -> ready(body)
+
+            "done" -> {
+                markDone(body.surgeryDay)
+                CheckInToday.Done(body.surgeryDay)
+            }
+
+            "none" -> {
+                dao.clear()
+                CheckInToday.None(body.message)
+            }
+
+            "unavailable" -> {
+                dao.clear()
+                CheckInToday.CannotShow(body.message)
+            }
+
+            // A state this app does not know yet.
+            else -> CheckInToday.ServiceProblem(null)
+        }
+    }
+
+    private suspend fun onPhone(): CheckInToday? {
+        val saved = saved() ?: return null
+        if (saved.done) return CheckInToday.Done(saved.surgeryDay)
+        return saved.toModel()?.let(CheckInToday::Ready)
+    }
+
+    private suspend fun ready(body: CheckInTodayResponse): CheckInToday {
+        val id = body.checkInId
+        val form = id?.let { body.a2ui?.let { message -> CheckInSurface.read(message, id) } }
+        if (id == null || form == null) return CheckInToday.CannotShow(null)
+        val before = saved()?.takeIf { !it.done }
+        val kept = before?.let { earlier ->
+            // After a change of questions, answers that still fit stay.
+            val answers = json(earlier.answers)
+            JsonObject(
+                form.questions
+                    .mapNotNull { q -> answers[q.id]?.let { a -> CheckInSurface.answer(q, a)?.let { q.id to a } } }
+                    .toMap(),
+            ).toString()
+        }
+        val entity =
+            CheckInEntity(
+                epochDay = day().toEpochDay(),
+                checkInId = id,
+                submissionId = before?.takeIf { it.checkInId == id }?.submissionId ?: UUID.randomUUID().toString(),
+                surface = body.a2ui.toString(),
+                answers = kept ?: NO_ANSWERS,
+                surgeryDay = body.surgeryDay,
+                done = false,
+            )
+        dao.save(entity)
+        return CheckInToday.Ready(entity.toModel()!!)
+    }
+
+    private suspend fun markDone(surgeryDay: Int?) = dao.save(
+        CheckInEntity(
+            epochDay = day().toEpochDay(),
+            checkInId = "",
+            submissionId = "",
+            surface = NO_ANSWERS,
+            answers = NO_ANSWERS,
+            surgeryDay = surgeryDay,
+            done = true,
+        ),
+    )
+
+    override suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer): SavedCheckIn? =
+        changes.withLock {
+            require(question.accepts(answer)) { "The answer does not fit the question" }
+            val saved = saved()?.takeIf { !it.done } ?: return@withLock null
+            val answers = JsonObject(json(saved.answers) + (question.id to CheckInSurface.write(answer)))
+            val changed = saved.copy(answers = answers.toString())
+            dao.save(changed)
+            changed.toModel()
+        }
+
+    override suspend fun send(): SendCheckInResult = changes.withLock {
+        val signedIn = signOuts.get()
+        // Yesterday's answers are never sent as today's.
+        val saved = saved()?.takeIf { !it.done } ?: return@withLock SendCheckInResult.NoLongerToday
+        val response =
+            try {
+                api.send(SendCheckInRequest(saved.checkInId, saved.submissionId, json(saved.answers)))
+            } catch (_: IOException) {
+                return@withLock SendCheckInResult.NotSent
+            }
+        if (signOuts.get() != signedIn) return@withLock SendCheckInResult.NotSent
+        val body = response.body()
+        if (response.isSuccessful && body?.status == "received") {
+            markDone(saved.surgeryDay)
+            return@withLock SendCheckInResult.Received(body.message)
+        }
+        when (response.apiError().code) {
+            // This submission ID was saved before, with the answers of an earlier try.
+            "already_used" -> {
+                markDone(saved.surgeryDay)
+                SendCheckInResult.AlreadyReceived
+            }
+
+            "questions_changed" -> SendCheckInResult.QuestionsChanged
+
+            "no_checkin" -> {
+                dao.clear()
+                SendCheckInResult.NoLongerToday
+            }
+
+            else -> SendCheckInResult.NotSent
+        }
+    }
+
+    override suspend fun clear() {
+        signOuts.incrementAndGet()
+        dao.clear()
+    }
+
+    private fun CheckInEntity.toModel(): SavedCheckIn? {
+        val form = CheckInSurface.read(json(surface), checkInId) ?: return null
+        val saved = json(answers)
+        return SavedCheckIn(
+            day = LocalDate.ofEpochDay(epochDay),
+            form = form,
+            answers =
+            form.questions
+                .mapNotNull { q -> saved[q.id]?.let { CheckInSurface.answer(q, it) }?.let { q.id to it } }
+                .toMap(),
+            surgeryDay = surgeryDay,
+        )
+    }
+
+    private companion object {
+        const val NO_ANSWERS = "{}"
+
+        /** With a bad connection, the patient goes on with what is on the phone after this time. */
+        const val PATIENCE_MS = 8_000L
+
+        fun json(text: String): JsonObject = Json.parseToJsonElement(text) as JsonObject
+    }
+}

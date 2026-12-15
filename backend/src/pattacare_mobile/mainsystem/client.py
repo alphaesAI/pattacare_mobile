@@ -16,6 +16,7 @@ from urllib.parse import quote
 import httpx2
 
 API = "internal/mobile/v1/"
+MAX_SURGERY_DAY = 3650
 
 
 class MainSystemError(Exception):
@@ -38,6 +39,8 @@ class SubmissionConflictError(MainSystemError):
 class TodaysCheckIn:
     questionnaire: dict[str, Any]
     done_today: bool
+    # Days since the operation, for the recovery road. None when the main system does not know.
+    surgery_day: int | None = None
 
 
 @dataclass(frozen=True)
@@ -108,7 +111,10 @@ class MainSystemClient:
             or questionnaire.get("resourceType") != "Questionnaire"
         ):
             raise MainSystemError("Main system answer has no Questionnaire")
-        return TodaysCheckIn(questionnaire, body.get("done_today") is True)
+        day = body.get("surgery_day")
+        if type(day) is not int or not 0 <= day <= MAX_SURGERY_DAY:
+            day = None  # never shown as a guess; the check-in itself does not need it
+        return TodaysCheckIn(questionnaire, body.get("done_today") is True, day)
 
     async def submit(
         self, patient_id: str, submission_id: str, response: dict[str, Any]

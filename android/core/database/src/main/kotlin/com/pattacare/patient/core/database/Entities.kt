@@ -111,3 +111,23 @@ data class ReadingRefreshEntity(
     @PrimaryKey val id: Int = 0,
     @ColumnInfo(name = "refreshed_at_ms") val refreshedAtMs: Long,
 )
+
+/**
+ * One row only: the check-in of one day. While the patient answers, it holds the questions (the
+ * backend's A2UI message) and the answers so far, so nothing is lost when the app is closed or
+ * sending fails. Once the hospital has it, only `done` stays and the answers are removed.
+ */
+@Entity(tableName = "checkin")
+data class CheckInEntity(
+    @PrimaryKey val id: Int = 0,
+    /** The day it is for, in the hospital's time zone (days since 1970). */
+    @ColumnInfo(name = "epoch_day") val epochDay: Long,
+    @ColumnInfo(name = "checkin_id") val checkInId: String,
+    /** Made once on this phone, so sending twice saves once. */
+    @ColumnInfo(name = "submission_id") val submissionId: String,
+    val surface: String,
+    /** A JSON object by question ID, exactly as it is sent. */
+    val answers: String,
+    @ColumnInfo(name = "surgery_day") val surgeryDay: Int?,
+    val done: Boolean,
+)

@@ -52,10 +52,14 @@ Catalogue `https://pattacare.com/a2ui/catalogs/checkin-mobile/v1`:
 | `PainScale` | `PAIN_LEVEL` (integer) | 0 to 10 |
 | `YesNo` | boolean questions | yes, no, or not sure |
 | `ChoiceCards` | choice questions with 2 to 12 different options | one option's code, or not sure |
+| `DrainPicker` | the drain colour question, when it has exactly the four known colours | one option's code, or not sure |
 | `Measurement` | temperature (°C or °F), pulse, drain output | a number with its unit, within limits that catch typing mistakes; or not sure |
 | `ShortText` | string or text questions | up to 300 characters |
 | `CheckInSteps` | the order of the cards | none |
+| `MedicineChecklist` | today's doses, just before the review | saved as medicine answers, not with the check-in |
 | `ReviewAnswers` | the last screen | sends the answers |
+
+`DrainPicker`, `MedicineChecklist`, a `shortLabel` on each card and `surgery_day` were added in [step A4](a4-checkin.md).
 
 **If any question has no fitting card**, for example a photo, a date, a number without known units, or a conditional question, the whole check-in is **not shown in the app**. The patient is asked to call the hospital or use the hospital's link. A question is never left out.
 
@@ -84,4 +88,4 @@ A typed answer of exactly "not-sure" in a text box would have been saved as "I'm
 - The API in the main PattaCare project (approval A12, [main-system-api.md](../main-system-api.md))
 - No WhatsApp check-in for app users (approval A13)
 - What the app shows after a high-risk check-in, and the pulse and drain limits (approval A14)
-- The cards on the phone and the daily reminder: in the Android steps
+- The daily reminder on the phone. The cards are done in [step A4](a4-checkin.md).
