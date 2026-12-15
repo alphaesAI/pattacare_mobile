@@ -51,6 +51,7 @@ import com.pattacare.patient.core.designsystem.component.QuietButton
 import com.pattacare.patient.core.model.Dose
 import com.pattacare.patient.core.model.DoseStatus
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.ui.SkipSheet
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -143,7 +144,14 @@ internal fun MedicinesScreen(
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(12.dp))
     }
     val skipping = state.skipping?.let { id -> today?.doses?.firstOrNull { it.id == id } }
-    if (skipping != null) SkipSheet(skipping, actions)
+    if (skipping != null) {
+        SkipSheet(
+            skipping.id,
+            skipping.medicine.name,
+            onConfirm = { actions.onConfirmSkip(skipping.id, it) },
+            onCancel = actions.onCancelSkip,
+        )
+    }
 }
 
 @Composable
@@ -280,65 +288,6 @@ private fun Empty() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SkipSheet(dose: Dose, actions: MedicinesActions) {
-    var reason by rememberSaveable(dose.id) { mutableStateOf<SkipReason?>(null) }
-    ModalBottomSheet(
-        onDismissRequest = actions.onCancelSkip,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-    ) {
-        Column(
-            Modifier.padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(R.string.medicines_skip_title, dose.medicine.name),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                stringResource(R.string.medicines_skip_body),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                SkipReason.entries.forEach { option ->
-                    val selected = reason == option
-                    val colors = MaterialTheme.colorScheme
-                    val background = if (selected) colors.primaryContainer else colors.surfaceContainerLow
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .background(
-                                background,
-                                RoundedCornerShape(14.dp),
-                            ).selectable(selected = selected, role = Role.RadioButton) {
-                                reason =
-                                    if (selected) null else option
-                            }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = null)
-                        Text(
-                            stringResource(option.label()),
-                            style = MaterialTheme.typography.bodyLarge,
-                            modifier = Modifier.padding(start = 8.dp, top = 12.dp, bottom = 12.dp),
-                        )
-                    }
-                }
-            }
-            PrimaryButton(stringResource(R.string.medicines_skip_confirm), {
-                actions.onConfirmSkip(dose.id, reason)
-            }, Modifier.fillMaxWidth())
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                QuietButton(stringResource(R.string.medicines_cancel), actions.onCancelSkip)
-            }
-        }
     }
 }
 

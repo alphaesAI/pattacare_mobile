@@ -80,6 +80,7 @@ fun checkIn(steps: List<CheckInStep> = STEPS, answers: Map<String, CheckInAnswer
 
 class FakeRepository : CheckInRepository {
     override val unsent = MutableStateFlow(false)
+    override val onPhone = MutableStateFlow<CheckInToday?>(null)
     var today: CheckInToday = CheckInToday.Ready(checkIn())
     var result: SendCheckInResult = SendCheckInResult.Received("Your answers reached your care team.")
     var midnightPassed = false

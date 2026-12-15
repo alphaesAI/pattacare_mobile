@@ -21,6 +21,7 @@ import com.pattacare.patient.core.model.ReadingMistake
 import com.pattacare.patient.core.model.ReadingType
 import com.pattacare.patient.core.model.ReadingValues
 import com.pattacare.patient.core.model.Sending
+import com.pattacare.patient.core.ui.number
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule

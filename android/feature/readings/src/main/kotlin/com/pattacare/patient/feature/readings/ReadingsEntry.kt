@@ -16,18 +16,27 @@ import java.time.ZoneId
 
 /**
  * The Readings tab. [onFullScreen] hides the bottom bar while the patient types a reading or looks
- * at the list, so a tap on the bar cannot lose a half-typed reading.
+ * at the list, so a tap on the bar cannot lose a half-typed reading. [addNow]:
+ * opened with "Add a reading" on the Today tab.
  */
 @Composable
 fun ReadingsEntry(
     onFullScreen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    addNow: Boolean = false,
+    onAdding: () -> Unit = {},
     viewModel: ReadingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
 
+    LaunchedEffect(addNow) {
+        if (addNow) {
+            viewModel.choose()
+            onAdding()
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             snackbar.showSnackbar(

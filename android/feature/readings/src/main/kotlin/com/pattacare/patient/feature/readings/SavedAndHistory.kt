@@ -50,6 +50,14 @@ import com.pattacare.patient.core.designsystem.theme.LocalExtraColors
 import com.pattacare.patient.core.model.Reading
 import com.pattacare.patient.core.model.ReadingSource
 import com.pattacare.patient.core.model.Sending
+import com.pattacare.patient.core.ui.WaitingTag
+import com.pattacare.patient.core.ui.icon
+import com.pattacare.patient.core.ui.label
+import com.pattacare.patient.core.ui.number
+import com.pattacare.patient.core.ui.text
+import com.pattacare.patient.core.ui.timeText
+import com.pattacare.patient.core.ui.unit
+import com.pattacare.patient.core.ui.whenText
 import java.time.Instant
 import java.time.ZoneId
 

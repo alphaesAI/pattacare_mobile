@@ -63,9 +63,16 @@ import com.pattacare.patient.core.model.ReadingRules
 import com.pattacare.patient.core.model.ReadingType
 import com.pattacare.patient.core.model.measures
 import com.pattacare.patient.core.model.optional
+import com.pattacare.patient.core.ui.label
+import com.pattacare.patient.core.ui.largeText
+import com.pattacare.patient.core.ui.number
+import com.pattacare.patient.core.ui.text
+import com.pattacare.patient.core.ui.unit
+import com.pattacare.patient.core.ui.whenText
 import kotlinx.coroutines.flow.drop
 import java.time.Instant
 import java.time.ZoneId
+import com.pattacare.patient.core.ui.R as UiR
 
 /**
  * Only digits, up to three of them, and one decimal where the number has one. Applied inside the
@@ -205,9 +212,9 @@ internal fun PageTitle(text: String, onBack: () -> Unit) {
 private fun nameOf(type: ReadingType, measure: Measure): Int = when (measure) {
     Measure.SYSTOLIC -> R.string.readings_top_number
     Measure.DIASTOLIC -> R.string.readings_bottom_number
-    Measure.OXYGEN -> R.string.readings_oxygen
-    Measure.PULSE -> if (measure in type.optional) R.string.readings_pulse_optional else R.string.readings_pulse
-    Measure.WEIGHT -> R.string.readings_weight
+    Measure.OXYGEN -> UiR.string.ui_oxygen
+    Measure.PULSE -> if (measure in type.optional) R.string.readings_pulse_optional else UiR.string.ui_pulse
+    Measure.WEIGHT -> UiR.string.ui_weight
 }
 
 @Composable
@@ -227,11 +234,11 @@ private fun NumberField(
             // "Top number" and "Bottom number" have no room for a unit, and the machine shows none.
             Measure.SYSTOLIC, Measure.DIASTOLIC -> null
 
-            Measure.OXYGEN -> R.string.readings_unit_percent
+            Measure.OXYGEN -> UiR.string.ui_unit_percent
 
-            Measure.PULSE -> R.string.readings_unit_beats
+            Measure.PULSE -> UiR.string.ui_unit_beats
 
-            Measure.WEIGHT -> R.string.readings_unit_kg
+            Measure.WEIGHT -> UiR.string.ui_unit_kg
         }
     OutlinedTextField(
         state = state,
@@ -272,7 +279,7 @@ private fun mistakeText(type: ReadingType, measure: Measure, mistake: ReadingMis
     is ReadingMistake.OutsideLimits ->
         stringResource(
             R.string.readings_mistake_limits,
-            stringResource(if (measure == Measure.PULSE) R.string.readings_pulse else nameOf(type, measure)),
+            stringResource(if (measure == Measure.PULSE) UiR.string.ui_pulse else nameOf(type, measure)),
             number(mistake.lowest),
             number(mistake.highest),
         )

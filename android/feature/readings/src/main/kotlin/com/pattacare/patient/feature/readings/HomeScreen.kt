@@ -55,6 +55,12 @@ import com.pattacare.patient.core.model.Measure
 import com.pattacare.patient.core.model.ReadingType
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.latest
+import com.pattacare.patient.core.ui.LatestCards
+import com.pattacare.patient.core.ui.icon
+import com.pattacare.patient.core.ui.label
+import com.pattacare.patient.core.ui.longDay
+import com.pattacare.patient.core.ui.text
+import com.pattacare.patient.core.ui.unit
 import java.time.Instant
 import java.time.ZoneId
 
@@ -192,79 +198,6 @@ private fun Notices(state: ReadingsUiState) {
     }
 }
 
-/** Two cards in a row, or one when the patient uses very large text. */
-@Composable
-private fun LatestCards(latest: Map<ReadingType, LatestReading?>, now: Instant, zone: ZoneId) {
-    val columns = if (largeText()) 1 else 2
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        latest.entries.chunked(columns).forEach { row ->
-            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { (type, reading) ->
-                    LatestCard(type, reading, now, zone, Modifier.weight(1f).fillMaxHeight())
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun LatestCard(type: ReadingType, latest: LatestReading?, now: Instant, zone: ZoneId, modifier: Modifier) {
-    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(16.dp))
-            // A screen reader reads the whole card in one go.
-            .semantics(mergeDescendants = true) {}
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IconBadge(type.icon, size = 28)
-            Text(stringResource(type.label), style = MaterialTheme.typography.titleSmall)
-        }
-        if (latest == null) {
-            Text(
-                stringResource(R.string.readings_no_reading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = quiet,
-            )
-            return@Column
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(
-                latest.values.text(),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.alignByBaseline(),
-            )
-            Text(
-                stringResource(type.unit),
-                style = MaterialTheme.typography.bodyMedium,
-                color = quiet,
-                modifier = Modifier.alignByBaseline(),
-            )
-        }
-        Text(
-            whenText(latest.reading.measuredAt, now, zone),
-            style = MaterialTheme.typography.bodyMedium,
-            color = quiet,
-        )
-        if (latest.reading.sending == Sending.WAITING) WaitingTag()
-    }
-}
-
-@Composable
-internal fun WaitingTag(modifier: Modifier = Modifier) {
-    val extra = LocalExtraColors.current
-    StatusTag(
-        stringResource(R.string.readings_status_waiting),
-        extra.infoContainer,
-        extra.info,
-        modifier,
-        PattacareIcons.Cloud,
-    )
-}
-
 @Composable
 private fun AllReadingsRow(onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
@@ -381,9 +314,3 @@ private fun ChooseRow(type: ReadingType, onClick: () -> Unit) {
         NextArrow()
     }
 }
-
-private const val LARGE_TEXT = 1.3f
-
-/** Two things side by side no longer fit, so they go below each other. */
-@Composable
-internal fun largeText(): Boolean = LocalDensity.current.fontScale > LARGE_TEXT

@@ -11,6 +11,7 @@ import com.pattacare.patient.core.data.medicines.today
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.SkipReason
 import com.pattacare.patient.core.reminders.ReminderSettings
+import com.pattacare.patient.core.ui.DoseMessage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -54,17 +55,6 @@ data class MedicinesUiState(
     val skipping: String? = null,
 )
 
-/** One-time messages, shown in the bar at the bottom of the screen. */
-sealed interface MedicinesMessage {
-    data class Answered(val doseId: String, val answer: DoseAnswer, val savedOnPhone: Boolean) : MedicinesMessage
-
-    data class Refused(val text: String) : MedicinesMessage
-
-    data object Undone : MedicinesMessage
-
-    data object UndoNeedsInternet : MedicinesMessage
-}
-
 @HiltViewModel
 class MedicinesViewModel
 @Inject
@@ -74,8 +64,8 @@ constructor(
     private val clock: Clock,
 ) : ViewModel() {
     private val local = MutableStateFlow(MedicinesUiState())
-    private val messageChannel = Channel<MedicinesMessage>(Channel.BUFFERED)
-    val messages: Flow<MedicinesMessage> = messageChannel.receiveAsFlow()
+    private val messageChannel = Channel<DoseMessage>(Channel.BUFFERED)
+    val messages: Flow<DoseMessage> = messageChannel.receiveAsFlow()
 
     /** Statuses change with time (coming up, due, missed), so the screen is redrawn every 30 seconds. */
     private val ticks =
@@ -149,9 +139,9 @@ constructor(
         viewModelScope.launch {
             val message =
                 when (val result = repository.answer(doseId, answer, reason)) {
-                    AnswerResult.Sent -> MedicinesMessage.Answered(doseId, answer, savedOnPhone = false)
-                    AnswerResult.SavedOnPhone -> MedicinesMessage.Answered(doseId, answer, savedOnPhone = true)
-                    is AnswerResult.Refused -> MedicinesMessage.Refused(result.message)
+                    AnswerResult.Sent -> DoseMessage.Answered(doseId, answer, savedOnPhone = false)
+                    AnswerResult.SavedOnPhone -> DoseMessage.Answered(doseId, answer, savedOnPhone = true)
+                    is AnswerResult.Refused -> DoseMessage.Refused(result.message)
                 }
             messageChannel.send(message)
         }
@@ -161,9 +151,9 @@ constructor(
         viewModelScope.launch {
             val message =
                 when (val result = repository.undo(doseId)) {
-                    UndoResult.Done -> MedicinesMessage.Undone
-                    UndoResult.NoInternet -> MedicinesMessage.UndoNeedsInternet
-                    is UndoResult.NotAllowed -> MedicinesMessage.Refused(result.message)
+                    UndoResult.Done -> DoseMessage.Undone
+                    UndoResult.NoInternet -> DoseMessage.UndoNeedsInternet
+                    is UndoResult.NotAllowed -> DoseMessage.Refused(result.message)
                 }
             messageChannel.send(message)
         }

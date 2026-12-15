@@ -4,23 +4,11 @@
     <string name="readings_back">Back</string>
     <string name="readings_cancel">Cancel</string>
 
-    <string name="readings_blood_pressure">Blood pressure</string>
-    <string name="readings_oxygen">Oxygen</string>
-    <string name="readings_pulse">Pulse</string>
-    <string name="readings_weight">Weight</string>
 
-    <string name="readings_unit_mmhg">mmHg</string>
-    <string name="readings_unit_percent" translatable="false">%</string>
-    <string name="readings_unit_beats">beats/min</string>
-    <string name="readings_unit_kg">kg</string>
     <string name="readings_with_unit">%1$s %2$s</string>
     <string name="readings_with_percent">%1$s%%</string>
     <string name="readings_with_pulse">Pulse %1$s beats/min</string>
 
-    <string name="readings_no_reading">No reading yet</string>
-    <string name="readings_today_at">Today, %1$s</string>
-    <string name="readings_yesterday_at">Yesterday, %1$s</string>
-    <string name="readings_day_at">%1$s, %2$s</string>
     <string name="readings_today">Today</string>
     <string name="readings_yesterday">Yesterday</string>
 
@@ -69,7 +57,6 @@
 
     <string name="readings_status_out">Outside usual range</string>
     <string name="readings_status_hospital">Hospital</string>
-    <string name="readings_status_waiting">Saved, will be sent</string>
     <string name="readings_status_refused">Not saved</string>
     <string name="readings_delete">Delete</string>
     <string name="readings_delete_title">Delete this reading?</string>

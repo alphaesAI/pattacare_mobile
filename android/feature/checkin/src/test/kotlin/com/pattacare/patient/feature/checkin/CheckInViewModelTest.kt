@@ -79,6 +79,38 @@ class CheckInViewModelTest {
     }
 
     @Test
+    fun `Start on the Today tab opens the first question, also before this tab was opened`() = runTest {
+        val vm = CheckInViewModel(repository, medicines, session, Clock.fixed(NOW, ZoneOffset.UTC))
+        vm.startNow()
+
+        assertEquals(CheckInPage.Step(0), vm.now.page)
+        assertTrue(CheckInStep.Medicines in vm.now.steps)
+    }
+
+    @Test
+    fun `Continue on the Today tab goes on where the patient stopped`() = runTest {
+        val vm = viewModel()
+        vm.start()
+        vm.answerAndNext(CheckInAnswer.Pain(4))
+        vm.back()
+        vm.back()
+        assertEquals(CheckInPage.Home, vm.now.page)
+        vm.startNow()
+
+        assertEquals(CheckInPage.Step(1), vm.now.page)
+    }
+
+    @Test
+    fun `Start on the Today tab stays at the beginning when there is no check-in any more`() = runTest {
+        repository.today = CheckInToday.NoInternet
+        val vm = viewModel()
+        vm.startNow()
+
+        assertEquals(CheckInPage.Home, vm.now.page)
+        assertEquals(CheckInToday.NoInternet, vm.now.today)
+    }
+
+    @Test
     fun `no question is passed without an answer`() = runTest {
         val vm = viewModel()
         vm.start()

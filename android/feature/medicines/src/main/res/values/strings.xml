@@ -24,21 +24,7 @@
     <string name="medicines_skip">Skip</string>
     <string name="medicines_undo">Undo</string>
 
-    <string name="medicines_skip_title">Skip %1$s?</string>
-    <string name="medicines_skip_body">Why are you skipping it? This is optional, and helps your care team.</string>
-    <string name="medicines_skip_confirm">Skip this dose</string>
-    <string name="medicines_cancel">Cancel</string>
-    <string name="medicines_reason_unwell">Felt unwell</string>
-    <string name="medicines_reason_forgot">Forgot</string>
-    <string name="medicines_reason_ran_out">Ran out</string>
-    <string name="medicines_reason_doctor_stopped">Doctor told me to stop</string>
-    <string name="medicines_reason_other">Other</string>
 
-    <string name="medicines_marked_taken">Marked as taken</string>
-    <string name="medicines_marked_skipped">Marked as skipped</string>
-    <string name="medicines_saved_on_phone">Saved on this phone. It will be sent when you are online.</string>
-    <string name="medicines_undone">Answer removed</string>
-    <string name="medicines_undo_needs_internet">Undo needs internet. Try again when you are online.</string>
 
     <string name="medicines_offline_title">No internet</string>
     <string name="medicines_offline_body">Your answers are saved on this phone and sent when you are back online.</string>

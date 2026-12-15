@@ -108,6 +108,7 @@ dependencies {
     implementation(project(":core:network"))
     implementation(project(":core:data"))
     implementation(project(":feature:signin"))
+    implementation(project(":feature:today"))
     implementation(project(":feature:medicines"))
     implementation(project(":feature:readings"))
     implementation(project(":feature:checkin"))

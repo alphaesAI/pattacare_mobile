@@ -1,5 +1,10 @@
 package com.pattacare.patient.navigation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.Button
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
@@ -13,7 +18,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.pattacare.patient.core.designsystem.theme.PattacareTheme
 import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.ServerStatus
-import com.pattacare.patient.ui.common.ComingSoonScreen
 import com.pattacare.patient.ui.profile.ConnectionState
 import com.pattacare.patient.ui.profile.ProfileContent
 import org.junit.Assert.assertEquals
@@ -21,7 +25,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import com.pattacare.patient.R as AppR
 
 /** Screen tests on the JVM with Robolectric, so they run on every build without a phone. */
 @RunWith(AndroidJUnit4::class)
@@ -29,16 +32,6 @@ import com.pattacare.patient.R as AppR
 class ScreensTest {
     @get:Rule
     val compose = createComposeRule()
-
-    @Test
-    fun `a coming soon screen shows its title and text`() {
-        compose.setContent {
-            PattacareTheme { ComingSoonScreen(AppR.string.tab_today, AppR.string.today_coming) }
-        }
-
-        compose.onNodeWithText("Today").assertIsDisplayed()
-        compose.onNodeWithText("Your day at a glance will appear here", substring = true).assertIsDisplayed()
-    }
 
     @Test
     fun `offline shows a message and a try again button that works`() {
@@ -79,6 +72,57 @@ class ScreensTest {
             button.performClick()
             button.assertIsSelected()
         }
+    }
+
+    @Test
+    fun `the buttons on Today open the other tabs, and their action starts only once`() {
+        val started = mutableListOf<String>()
+
+        @Composable
+        fun tab(name: String, frame: TabFrame) {
+            Text("$name ${frame.startNow}")
+            LaunchedEffect(frame.startNow) {
+                if (frame.startNow) {
+                    started += name
+                    frame.onStarted()
+                }
+            }
+        }
+        compose.setContent {
+            PattacareTheme {
+                PattacareApp(
+                    today = { medicines, checkIn, reading ->
+                        Column {
+                            Button(medicines) { Text("to medicines") }
+                            Button(checkIn) { Text("to check-in") }
+                            Button(reading) { Text("to reading") }
+                        }
+                    },
+                    profile = {},
+                    medicines = { Text("the medicines") },
+                    readings = { tab("readings", it) },
+                    checkIn = { tab("checkin", it) },
+                )
+            }
+        }
+        val today = compose.onNode(hasText("Today") and isSelectable())
+        compose.onNodeWithText("to check-in").performClick()
+        compose.onNode(hasText("Check-in") and isSelectable()).assertIsSelected()
+        today.performClick()
+        compose.onNodeWithText("to reading").performClick()
+        compose.onNode(hasText("Readings") and isSelectable()).assertIsSelected()
+        assertEquals(listOf("checkin", "readings"), started)
+
+        today.performClick()
+        compose.onNode(hasText("Readings") and isSelectable()).performClick()
+        compose.onNodeWithText("readings false").assertIsDisplayed()
+        today.performClick()
+        compose.onNode(hasText("Check-in") and isSelectable()).performClick()
+        compose.onNodeWithText("checkin false").assertIsDisplayed()
+        today.performClick()
+        compose.onNodeWithText("to medicines").performClick()
+        compose.onNodeWithText("the medicines").assertIsDisplayed()
+        assertEquals(2, started.size)
     }
 
     private fun askSignOut(unsent: Boolean) {

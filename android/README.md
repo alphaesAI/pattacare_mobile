@@ -8,12 +8,14 @@ Native Android app for patients, written in Kotlin with Jetpack Compose and Mate
 | --- | --- |
 | `app` | Start screen, navigation, screens |
 | `core/designsystem` | Colours, themes, text styles, logo |
+| `core/ui` | Screen parts that several tabs use |
 | `core/model` | Shared data types |
 | `core/network` | The connection to the mobile backend |
 | `core/data` | Repositories |
 | `core/database` | The medicines, readings and today's check-in saved on the phone |
 | `core/reminders` | Medicine reminders and background sending |
 | `feature/signin` | The sign-in screens |
+| `feature/today` | The Today tab |
 | `feature/medicines` | The Medicines tab |
 | `feature/readings` | The Readings tab |
 | `feature/checkin` | The Check-in tab |

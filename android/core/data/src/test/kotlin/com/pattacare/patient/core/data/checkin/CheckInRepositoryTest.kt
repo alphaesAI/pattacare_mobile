@@ -131,6 +131,18 @@ class CheckInRepositoryTest {
     }
 
     @Test
+    fun `the Today tab follows the check-in on the phone, for one day`() = runTest {
+        assertEquals(null, repository.onPhone.first())
+        val checkIn = answered()
+        assertEquals(CheckInToday.Ready(checkIn), repository.onPhone.first())
+
+        repository.send()
+        assertEquals(CheckInToday.Done(6), repository.onPhone.first())
+        nextDay()
+        assertEquals(null, repository.onPhone.first())
+    }
+
+    @Test
     fun `a bad connection does not keep the patient waiting`() = runTest {
         answered()
         api.slow = true

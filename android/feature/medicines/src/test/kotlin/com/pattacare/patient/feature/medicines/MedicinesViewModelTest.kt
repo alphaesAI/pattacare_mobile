@@ -5,6 +5,7 @@ import com.pattacare.patient.core.data.medicines.RefreshResult
 import com.pattacare.patient.core.data.medicines.UndoResult
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.ui.DoseMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -88,7 +89,7 @@ class MedicinesViewModelTest {
         vm.taken(dose)
 
         assertEquals(Triple(dose, DoseAnswer.TAKEN, null), repository.answers.single())
-        assertEquals(MedicinesMessage.Answered(dose, DoseAnswer.TAKEN, savedOnPhone = false), vm.messages.first())
+        assertEquals(DoseMessage.Answered(dose, DoseAnswer.TAKEN, savedOnPhone = false), vm.messages.first())
     }
 
     @Test
@@ -98,7 +99,7 @@ class MedicinesViewModelTest {
 
         vm.taken(dose)
 
-        assertEquals(MedicinesMessage.Answered(dose, DoseAnswer.TAKEN, savedOnPhone = true), vm.messages.first())
+        assertEquals(DoseMessage.Answered(dose, DoseAnswer.TAKEN, savedOnPhone = true), vm.messages.first())
     }
 
     @Test
@@ -120,7 +121,7 @@ class MedicinesViewModelTest {
 
         vm.taken(dose)
 
-        assertEquals(MedicinesMessage.Refused("This dose can be recorded from 11:00."), vm.messages.first())
+        assertEquals(DoseMessage.Refused("This dose can be recorded from 11:00."), vm.messages.first())
     }
 
     @Test
@@ -130,7 +131,7 @@ class MedicinesViewModelTest {
 
         vm.undo(dose)
 
-        assertEquals(MedicinesMessage.UndoNeedsInternet, vm.messages.first())
+        assertEquals(DoseMessage.UndoNeedsInternet, vm.messages.first())
     }
 
     @Test

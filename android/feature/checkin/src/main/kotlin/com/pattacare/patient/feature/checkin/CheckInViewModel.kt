@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -92,8 +93,7 @@ constructor(
         combine(local, medicines.snapshot, session.patient) { ui, snapshot, patient ->
             val today = snapshot.today(clock.instant())
             ui.copy(
-                // Only doses whose time has come: nobody is asked about tonight's tablet at noon.
-                doses = today.doses.filter { it.answer != null || !it.at.isAfter(clock.instant()) },
+                doses = today.doses.filter(::asked),
                 zone = today.zone,
                 firstName = patient?.firstName?.takeIf { it.isNotBlank() },
             )
@@ -137,8 +137,30 @@ constructor(
     }
 
     /** Starts, or goes on with the first question that has no answer yet. */
-    fun start() {
-        val anyDose = state.value.doses.isNotEmpty()
+    fun start() = start(state.value.doses.isNotEmpty())
+
+    /**
+     * Opened with "Start" on the Today tab: the first open question comes straight away. When this
+     * tab does not have the questions yet, they are fetched first.
+     */
+    fun startNow() {
+        val ui = local.value
+        if (ui.page != CheckInPage.Home || ui.sending) return
+        viewModelScope.launch {
+            if (ui.today !is CheckInToday.Ready) {
+                local.update { it.copy(today = null) }
+                load()
+            }
+            // Read here: [state] may not have today's doses yet.
+            val anyDose = medicines.snapshot.first().today(clock.instant()).doses.any(::asked)
+            if (local.value.page == CheckInPage.Home && local.value.today is CheckInToday.Ready) start(anyDose)
+        }
+    }
+
+    /** Only doses whose time has come: nobody is asked about tonight's tablet at noon. */
+    private fun asked(dose: Dose) = dose.answer != null || !dose.at.isAfter(clock.instant())
+
+    private fun start(anyDose: Boolean) {
         local.update { ui ->
             val steps = ui.steps.filter { it != CheckInStep.Medicines || anyDose }
             ui.copy(steps = steps).goTo(firstOpen(steps, ui.answers))

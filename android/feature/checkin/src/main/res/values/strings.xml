@@ -1,12 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- PluralsCandidate: "day 6" is the name of a day, not an amount. -->
-    <string name="checkin_good_morning">Good morning, %1$s</string>
-    <string name="checkin_good_afternoon">Good afternoon, %1$s</string>
-    <string name="checkin_good_evening">Good evening, %1$s</string>
-    <string name="checkin_good_morning_plain">Good morning</string>
-    <string name="checkin_good_afternoon_plain">Good afternoon</string>
-    <string name="checkin_good_evening_plain">Good evening</string>
     <string name="checkin_surgery_day" tools:ignore="PluralsCandidate">It is day %1$d after your surgery. Your check‑in takes a few minutes.</string>
     <string name="checkin_takes">Your check‑in takes a few minutes.</string>
     <string name="checkin_how_title">How are you today?</string>

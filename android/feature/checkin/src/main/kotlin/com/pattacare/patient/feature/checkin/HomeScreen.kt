@@ -41,6 +41,8 @@ import com.pattacare.patient.core.designsystem.component.PattacareIcons
 import com.pattacare.patient.core.designsystem.component.PrimaryButton
 import com.pattacare.patient.core.designsystem.theme.Paper
 import com.pattacare.patient.core.designsystem.theme.PattacareTeal
+import com.pattacare.patient.core.ui.Hero
+import com.pattacare.patient.core.ui.greeting
 
 @Composable
 internal fun CheckInContent(state: CheckInUiState, actions: CheckInActions, modifier: Modifier = Modifier) {
@@ -110,7 +112,7 @@ private fun HomeScreen(state: CheckInUiState, actions: CheckInActions) {
             if (today is CheckInToday.Done) {
                 Hero(stringResource(R.string.checkin_done_title), stringResource(R.string.checkin_done_body))
             } else {
-                Hero(greeting(state), subtitle(today))
+                Hero(greeting(state.time, state.firstName), subtitle(today))
             }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp),
@@ -195,17 +197,6 @@ private fun HomeScreen(state: CheckInUiState, actions: CheckInActions) {
 }
 
 @Composable
-private fun greeting(state: CheckInUiState): String {
-    val (named, plain) =
-        when (state.time.hour) {
-            in 4..11 -> R.string.checkin_good_morning to R.string.checkin_good_morning_plain
-            in 12..16 -> R.string.checkin_good_afternoon to R.string.checkin_good_afternoon_plain
-            else -> R.string.checkin_good_evening to R.string.checkin_good_evening_plain
-        }
-    return state.firstName?.let { stringResource(named, it) } ?: stringResource(plain)
-}
-
-@Composable
 private fun subtitle(today: CheckInToday): String = when (today) {
     is CheckInToday.Ready ->
         today.checkIn.surgeryDay?.takeIf(::hasRoad)?.let { stringResource(R.string.checkin_surgery_day, it) }
@@ -218,29 +209,6 @@ private fun subtitle(today: CheckInToday): String = when (today) {
     CheckInToday.NoInternet -> stringResource(R.string.checkin_needs_internet)
 
     else -> stringResource(R.string.checkin_problem)
-}
-
-/** The teal top of the page: white on teal in light and dark. */
-@Composable
-internal fun Hero(title: String, text: String, logo: Boolean = true) {
-    Column(
-        Modifier.fillMaxWidth().background(
-            PattacareTeal,
-        ).padding(start = 24.dp, end = 24.dp, top = 28.dp, bottom = 26.dp),
-    ) {
-        if (logo) {
-            Surface(Modifier.padding(bottom = 20.dp), shape = RoundedCornerShape(16.dp), color = Paper) {
-                PattacareLogo(Modifier.padding(8.dp).size(42.dp), darkVariant = false)
-            }
-        }
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineMedium.copy(fontSize = 32.sp, lineHeight = 38.sp),
-            color = Paper,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(text, Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyLarge, color = Paper)
-    }
 }
 
 @Composable

@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pattacare.patient.core.model.DoseAnswer
+import com.pattacare.patient.core.ui.show
 
 /** The Medicines tab. */
 @Composable
@@ -38,32 +39,7 @@ fun MedicinesEntry(modifier: Modifier = Modifier, viewModel: MedicinesViewModel 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkReminders() }
 
     LaunchedEffect(viewModel) {
-        viewModel.messages.collect { message ->
-            when (message) {
-                is MedicinesMessage.Answered -> {
-                    val text =
-                        when {
-                            message.savedOnPhone -> resources.getString(R.string.medicines_saved_on_phone)
-                            message.answer == DoseAnswer.TAKEN -> resources.getString(R.string.medicines_marked_taken)
-                            else -> resources.getString(R.string.medicines_marked_skipped)
-                        }
-                    val result = snackbar.showSnackbar(
-                        text,
-                        resources.getString(R.string.medicines_undo),
-                        duration = SnackbarDuration.Long,
-                    )
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undo(message.doseId)
-                }
-
-                is MedicinesMessage.Refused -> snackbar.showSnackbar(message.text, duration = SnackbarDuration.Long)
-
-                MedicinesMessage.Undone -> snackbar.showSnackbar(resources.getString(R.string.medicines_undone))
-
-                MedicinesMessage.UndoNeedsInternet -> snackbar.showSnackbar(
-                    resources.getString(R.string.medicines_undo_needs_internet),
-                )
-            }
-        }
+        viewModel.messages.collect { snackbar.show(it, resources, viewModel::undo) }
     }
 
     val askNotifications =

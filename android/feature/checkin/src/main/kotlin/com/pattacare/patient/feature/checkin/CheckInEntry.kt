@@ -26,18 +26,26 @@ data class CheckInActions(
 
 /**
  * The Check-in tab. [onFullScreen] hides the bottom bar while the patient answers, so a tap on the
- * bar cannot end the check-in half way.
+ * bar cannot end the check-in half way. [startNow]: opened with "Start" on the Today tab.
  */
 @Composable
 fun CheckInEntry(
     onFullScreen: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    startNow: Boolean = false,
+    onStarted: () -> Unit = {},
     viewModel: CheckInViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
         onPauseOrDispose {}
+    }
+    LaunchedEffect(startNow) {
+        if (startNow) {
+            viewModel.startNow()
+            onStarted()
+        }
     }
     val home = state.page == CheckInPage.Home
     val setFullScreen by rememberUpdatedState(onFullScreen)

@@ -20,6 +20,7 @@ Option 2, with Google's recommended architecture inside each part:
 - `:app` holds the start screen, navigation and the screens.
 - `:core:designsystem`, `:core:model`, `:core:network` and `:core:data` are shared.
 - Each feature gets its own module when it is built, for example `:feature:medicines` in step A2.
+- Screen parts that more than one feature needs are in `:core:ui` (added in step A5), so features still do not depend on each other.
 - Screens talk to view models, view models to repositories, and repositories to the network. Hilt connects them.
 
 ## Why

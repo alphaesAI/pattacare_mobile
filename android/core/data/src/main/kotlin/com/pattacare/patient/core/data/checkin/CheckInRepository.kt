@@ -74,6 +74,12 @@ interface CheckInRepository {
     /** True while answers are on this phone that the hospital does not have. */
     val unsent: Flow<Boolean>
 
+    /**
+     * Today's check-in as it is saved on this phone: [CheckInToday.Ready], [CheckInToday.Done], or null.
+     * It belongs to one day: collect it again when a new day begins.
+     */
+    val onPhone: Flow<CheckInToday?>
+
     /** Asks the backend, and keeps the questions on the phone. Without internet: what is saved. */
     suspend fun today(): CheckInToday
 
@@ -104,6 +110,9 @@ constructor(
     override val unsent: Flow<Boolean> =
         dao.saved().map { it != null && !it.done && it.answers != NO_ANSWERS && it.epochDay == day().toEpochDay() }
 
+    override val onPhone: Flow<CheckInToday?> =
+        dao.saved().map { it?.takeIf { saved -> saved.epochDay == day().toEpochDay() }?.toToday() }
+
     /** The hospital's day: a check-in belongs to one day, and ends at the hospital's midnight. */
     private suspend fun day(): LocalDate =
         clock.instant().atZone(medicines.snapshot.first().zone ?: DEFAULT_ZONE).toLocalDate()
@@ -127,7 +136,7 @@ constructor(
         return changes.withLock {
             when {
                 signOuts.get() != signedIn -> CheckInToday.NoInternet
-                response == null -> onPhone() ?: CheckInToday.NoInternet
+                response == null -> savedToday() ?: CheckInToday.NoInternet
                 else -> read(response)
             }
         }
@@ -136,7 +145,7 @@ constructor(
     private suspend fun read(response: Response<CheckInTodayResponse>): CheckInToday {
         val body = response.body()
         if (!response.isSuccessful || body == null) {
-            return onPhone() ?: CheckInToday.ServiceProblem(response.apiError().message)
+            return savedToday() ?: CheckInToday.ServiceProblem(response.apiError().message)
         }
         return when (body.state) {
             "ready" -> ready(body)
@@ -161,11 +170,10 @@ constructor(
         }
     }
 
-    private suspend fun onPhone(): CheckInToday? {
-        val saved = saved() ?: return null
-        if (saved.done) return CheckInToday.Done(saved.surgeryDay)
-        return saved.toModel()?.let(CheckInToday::Ready)
-    }
+    private suspend fun savedToday(): CheckInToday? = saved()?.toToday()
+
+    private fun CheckInEntity.toToday(): CheckInToday? =
+        if (done) CheckInToday.Done(surgeryDay) else toModel()?.let(CheckInToday::Ready)
 
     private suspend fun ready(body: CheckInTodayResponse): CheckInToday {
         val id = body.checkInId

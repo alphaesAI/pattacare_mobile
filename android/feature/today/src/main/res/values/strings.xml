@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- PluralsCandidate: "day 6" is the name of a day, not an amount. -->
+    <string name="today_surgery_day" tools:ignore="PluralsCandidate">It is day %1$d after your surgery.</string>
+    <plurals name="today_to_do">
+        <item quantity="one">%1$d thing to do now.</item>
+        <item quantity="other">%1$d things to do now.</item>
+    </plurals>
+    <string name="today_done_now">All done for now.</string>
+    <string name="today_done_today">All done for today.</string>
+    <string name="today_nothing">Nothing to do now.</string>
+    <string name="today_loading">Getting your day</string>
+    <string name="today_unwell">If you feel very unwell, do not wait. Call the hospital.</string>
+
+    <string name="today_medicines">Medicines</string>
+    <string name="today_dose_now">Now · %1$s</string>
+    <string name="today_dose_missed">Not answered · %1$s</string>
+    <string name="today_dose_next">Next dose · %1$s</string>
+    <string name="today_dose_not_saved">Not saved · %1$s</string>
+    <string name="today_still_record">You can still record it today.</string>
+    <string name="today_taken">Taken</string>
+    <string name="today_skip">Skip</string>
+    <plurals name="today_more_same_time">
+        <item quantity="one">%1$d more medicine at %2$s</item>
+        <item quantity="other">%1$d more medicines at %2$s</item>
+    </plurals>
+    <plurals name="today_more_doses">
+        <item quantity="one">%1$d more dose to answer</item>
+        <item quantity="other">%1$d more doses to answer</item>
+    </plurals>
+    <string name="today_next_at">Next dose at %1$s</string>
+    <string name="today_all_answered">All answered today</string>
+    <string name="today_no_doses">No doses today</string>
+    <string name="today_tomorrow">Next dose: tomorrow, %1$s</string>
+    <string name="today_no_medicines">No medicines yet</string>
+    <string name="today_no_medicines_body">Your care team adds them.</string>
+    <string name="today_not_loaded">Not loaded yet</string>
+    <string name="today_pull">Pull down to try again.</string>
+    <string name="today_wait">Loading…</string>
+
+    <string name="today_checkin">Today\'s check‑in</string>
+    <string name="today_checkin_new">How are you today?</string>
+    <string name="today_checkin_takes">It takes a few minutes.</string>
+    <string name="today_checkin_begin">Start check‑in</string>
+    <string name="today_checkin_started">You have started</string>
+    <plurals name="today_checkin_count">
+        <item quantity="one">%1$d answer saved</item>
+        <item quantity="other">%1$d answers saved</item>
+    </plurals>
+    <string name="today_checkin_not_sent">Answered, but not sent yet</string>
+    <string name="today_checkin_continue">Continue check‑in</string>
+    <string name="today_checkin_done">Done for today</string>
+    <string name="today_checkin_done_body">Your care team has your answers.</string>
+    <string name="today_checkin_none">No check‑in today</string>
+    <string name="today_checkin_call">Please call the hospital</string>
+    <string name="today_checkin_call_body">Today\'s check‑in is not in the app. You can also use the link the hospital sends you.</string>
+    <string name="today_checkin_internet">Needs internet to start</string>
+    <string name="today_checkin_problem">Not available right now</string>
+
+    <string name="today_readings">Latest readings</string>
+    <string name="today_no_readings">No readings yet</string>
+    <string name="today_no_readings_body">Blood pressure, oxygen, pulse or weight</string>
+    <string name="today_add_reading">Add a reading</string>
+
+    <string name="today_offline_title">No internet</string>
+    <string name="today_offline_body">Your medicine answers and readings are saved on this phone and sent later.</string>
+    <string name="today_waiting_title">Not sent yet</string>
+    <string name="today_waiting_body">Some answers or readings are saved on this phone and will be sent as soon as possible.</string>
+    <string name="today_service_title">Your day could not be updated</string>
+    <string name="today_service_body">Showing what is saved on this phone. Pull down to try again.</string>
+</resources>

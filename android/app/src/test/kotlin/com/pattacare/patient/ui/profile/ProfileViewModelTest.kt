@@ -2,6 +2,7 @@ package com.pattacare.patient.ui.profile
 
 import com.pattacare.patient.core.data.ServerRepository
 import com.pattacare.patient.core.data.checkin.CheckInRepository
+import com.pattacare.patient.core.data.checkin.CheckInToday
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
 import com.pattacare.patient.core.data.medicines.PendingAnswer
@@ -107,6 +108,7 @@ class ProfileViewModelTest {
 
     private class FakeCheckInRepository : CheckInRepository {
         override val unsent = MutableStateFlow(false)
+        override val onPhone = MutableStateFlow<CheckInToday?>(null)
 
         override suspend fun today() = error("not used")
 

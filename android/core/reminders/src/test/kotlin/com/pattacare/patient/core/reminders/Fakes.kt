@@ -1,6 +1,7 @@
 package com.pattacare.patient.core.reminders
 
 import com.pattacare.patient.core.data.checkin.CheckInRepository
+import com.pattacare.patient.core.data.checkin.CheckInToday
 import com.pattacare.patient.core.data.medicines.AnswerResult
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
@@ -95,6 +96,7 @@ class FakeReadingRepository : ReadingRepository {
 
 class FakeCheckInRepository : CheckInRepository {
     override val unsent = MutableStateFlow(false)
+    override val onPhone = MutableStateFlow<CheckInToday?>(null)
     var cleared = false
 
     override suspend fun today() = error("not used")

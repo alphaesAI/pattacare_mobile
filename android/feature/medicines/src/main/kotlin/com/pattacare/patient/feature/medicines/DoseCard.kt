@@ -36,6 +36,7 @@ import com.pattacare.patient.core.model.Dose
 import com.pattacare.patient.core.model.DoseStatus
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.ui.label
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -164,14 +165,6 @@ private fun StatusChip(dose: Dose, zone: ZoneId, modifier: Modifier = Modifier) 
         modifier,
         icon = if (dose.sending == Sending.WAITING) PattacareIcons.Cloud else null,
     )
-}
-
-internal fun SkipReason.label(): Int = when (this) {
-    SkipReason.UNWELL -> R.string.medicines_reason_unwell
-    SkipReason.FORGOT -> R.string.medicines_reason_forgot
-    SkipReason.RAN_OUT -> R.string.medicines_reason_ran_out
-    SkipReason.DOCTOR_STOPPED -> R.string.medicines_reason_doctor_stopped
-    SkipReason.OTHER -> R.string.medicines_reason_other
 }
 
 /** "Morning", "Afternoon" or "Night" above a group of doses. */

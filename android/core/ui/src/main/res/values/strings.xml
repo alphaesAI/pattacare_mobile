@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_good_morning">Good morning, %1$s</string>
+    <string name="ui_good_afternoon">Good afternoon, %1$s</string>
+    <string name="ui_good_evening">Good evening, %1$s</string>
+    <string name="ui_good_morning_plain">Good morning</string>
+    <string name="ui_good_afternoon_plain">Good afternoon</string>
+    <string name="ui_good_evening_plain">Good evening</string>
+    <string name="ui_skip_title">Skip %1$s?</string>
+    <string name="ui_skip_body">Why are you skipping it? This is optional, and helps your care team.</string>
+    <string name="ui_skip_confirm">Skip this dose</string>
+    <string name="ui_cancel">Cancel</string>
+    <string name="ui_reason_unwell">Felt unwell</string>
+    <string name="ui_reason_forgot">Forgot</string>
+    <string name="ui_reason_ran_out">Ran out</string>
+    <string name="ui_reason_doctor_stopped">Doctor told me to stop</string>
+    <string name="ui_reason_other">Other</string>
+    <string name="ui_marked_taken">Marked as taken</string>
+    <string name="ui_marked_skipped">Marked as skipped</string>
+    <string name="ui_saved_on_phone">Saved on this phone. It will be sent when you are online.</string>
+    <string name="ui_undone">Answer removed</string>
+    <string name="ui_undo_needs_internet">Undo needs internet. Try again when you are online.</string>
+    <string name="ui_blood_pressure">Blood pressure</string>
+    <string name="ui_oxygen">Oxygen</string>
+    <string name="ui_pulse">Pulse</string>
+    <string name="ui_weight">Weight</string>
+    <string name="ui_unit_mmhg">mmHg</string>
+    <string name="ui_unit_percent" translatable="false">%</string>
+    <string name="ui_unit_beats">beats/min</string>
+    <string name="ui_unit_kg">kg</string>
+    <string name="ui_no_reading">No reading yet</string>
+    <string name="ui_today_at">Today, %1$s</string>
+    <string name="ui_yesterday_at">Yesterday, %1$s</string>
+    <string name="ui_day_at">%1$s, %2$s</string>
+    <string name="ui_status_waiting">Saved, will be sent</string>
+    <string name="ui_undo">Undo</string>
+</resources>
