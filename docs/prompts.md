@@ -646,3 +646,33 @@ ok go ahead with the changes and continue A4 with [patient name removed]
 ```text
 ok write the docs, commit and push with same PAT
 ```
+
+### 101. 07:33
+
+```text
+check CI
+```
+
+### 102. 07:33
+
+```text
+yes explain the A5 and A6 plan, dont implement until i say
+```
+
+### 103. 08:14
+
+```text
+ok go ahead with the read-only checks and A5 practice
+```
+
+### 104. 08:17
+
+```text
+ok go ahead with A5 on the server
+```
+
+### 105. 08:29
+
+```text
+write the A5 docs, commit and push with same PAT
+```

@@ -16,8 +16,8 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | A2 | B3 Sign-in | A sign-in account for patients in Medplum | Done (15 Dec 2026) |
 | A3 | B3 Sign-in | The access rule "a patient sees only their own records" | Done (15 Dec 2026) |
 | A4 | B3 Sign-in | A sign-in test with one test patient | Done (15 Dec 2026) |
-| A5 | B4 Medicines | The access rule also allows reading prescriptions and recording doses | Approved |
-| A6 | B4 Medicines | Test prescriptions for test patients | Approved |
+| A5 | B4 Medicines | The access rule also allows reading prescriptions and recording doses | Done (15 Dec 2026) |
+| A6 | B4 Medicines | Test prescriptions for test patients | Approved; waiting (see A6) |
 | A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Approved; on hold |
 | A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Approved; on hold |
 | A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Approved |
@@ -89,7 +89,8 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **What changes on the server** | The AccessPolicy from A3 gets these resource types |
 | **Risk** | Low. Still limited to the patient's own records. A patient cannot change prescriptions. |
 | **How to undo** | Remove the resource types from the AccessPolicy |
-| **Status** | Approved |
+| **Status** | Done (15 Dec 2026) |
+| **Result** | Dose answers can be created and changed, but **not deleted**: "undo" marks a dose as entered in error, so nothing is lost. Tried first on a practice copy (18 checks), then on the server (16 checks), all passed. Details in [the step file](steps/b4-on-the-real-medplum.md). |
 
 ### A6. Test prescriptions for test patients
 
@@ -100,7 +101,8 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **What changes on the server** | A few new MedicationRequest records, test data only |
 | **Risk** | Low |
 | **How to undo** | Delete those records |
-| **Status** | Approved |
+| **Status** | Approved; waiting |
+| **Why waiting** | The main PattaCare system sends WhatsApp medicine reminders for every active prescription in Medplum. Adding test prescriptions would change the WhatsApp messages some patients get today. Management decides first. |
 
 ### A7. A "Prescribe" screen for doctors in the main PattaCare web app
 

@@ -2,7 +2,7 @@
 
 - **Date:** 13 December 2026
 - **Commit:** `feat(backend): add medicines and dose answers` (see the git history)
-- **Status:** Built and tested against the stand-in Medplum. Real use waits for management's approval: items A5 to A8 in [approvals.md](../approvals.md).
+- **Status:** Built and tested against the stand-in Medplum. A5 is done on the real Medplum (15 December 2026); see [B4, part 2](b4-on-the-real-medplum.md). A6 to A8 are in [approvals.md](../approvals.md).
 
 ## Why
 
