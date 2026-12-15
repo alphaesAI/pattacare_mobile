@@ -13,6 +13,7 @@
 
     <!-- Fields -->
     <string name="hospital_number">Hospital number</string>
+    <string name="hospital_number_hint">Type it exactly as on your papers, with the same capital and small letters.</string>
     <string name="password">Password</string>
     <string name="new_password">New password</string>
     <string name="password_placeholder">Type your password</string>

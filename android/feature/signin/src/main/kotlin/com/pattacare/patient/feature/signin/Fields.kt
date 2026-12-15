@@ -35,7 +35,7 @@ import com.pattacare.patient.core.designsystem.component.PattacareIcons
 private val FieldShape = RoundedCornerShape(12.dp)
 
 /**
- * The fields use `TextFieldState` with input rules. The rules (capitals, allowed characters,
+ * The fields use `TextFieldState` with input rules. The rules (allowed characters, capitals for codes,
  * length) are applied inside the text field, together with the keyboard, so fast typing,
  * swipe typing and autofill never lose letters. Changing the text afterwards, in the screen
  * logic, fights the keyboard and can drop letters; that was found on the emulator.
@@ -121,10 +121,12 @@ internal fun HospitalNumberField(
         icon = PattacareIcons.IdCard,
         // Password managers save it as the user name.
         modifier = modifier.semantics { contentType = ContentType.Username },
+        hint = stringResource(R.string.hospital_number_hint),
         error = error,
         keyboardOptions =
         KeyboardOptions(
-            capitalization = KeyboardCapitalization.Characters,
+            // Not capitals: the number must keep its capital and small letters.
+            capitalization = KeyboardCapitalization.None,
             autoCorrectEnabled = false,
             keyboardType = KeyboardType.Ascii,
             imeAction = ImeAction.Next,

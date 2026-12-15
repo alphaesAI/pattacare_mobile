@@ -2,7 +2,7 @@
 
 The user's instructions for this project, word for word and in order. Spelling is kept as typed.
 
-Removed for safety, because this repository is public: passwords, access tokens, server addresses and server logins. Each is marked `[... removed]`.
+Removed for safety, because this repository is public: passwords, access tokens, server addresses, server logins and patient names. Each is marked `[... removed]`.
 Left out: one message about an unrelated application form (12 December 2026).
 
 Times are India Standard Time (IST).
@@ -549,4 +549,100 @@ ok continue where you stopped and we got approval form the boss we do that so wh
 
 ```text
 ok commit it and push with same PAT , my boss approved all thing but before thatexplain me what was there i alos need to understand right i will check each and every one and i will tell ok yes wego as you recommended way 2 ok
+```
+
+### 86. 21:14
+
+```text
+check CI
+```
+
+### 87. 21:17
+
+```text
+dont touch the A15,16,17(part 1),18,A7,A12,A13,A11,A8, reaminging we can implement you understand waht i am saying  oknow what the plan explain me and you can  read-only check of the Medplum server now, and also yesterday you implemented this 2tasks and two are pending : 
+
+[pasted task list]
+
+ , you understand waht i am saying explain me dont implement until i say
+```
+
+### 88. 21:24
+
+```text
+what the server medpulm database has use that only dont create new database ok for the patients ok you understand waht i am saying explian me what you areasking i didnt get itcan you explain memore clearly
+```
+
+### 89. 21:30
+
+```text
+server : [server login removed] , password : [password removed] ,  Practice run on my computer first: yes ,  Make a backup copy of the server database before the first change: yes,  Medical numbers (A10, A14): yes
+```
+
+### 90. 21:41
+
+```text
+prceed with option 1
+```
+
+### 91. 21:43
+
+```text
+the sudo password : [password removed], run now
+```
+
+## 15 December 2026
+
+### 92. 06:40
+
+```text
+password : [password removed]
+```
+
+### 93. 06:45
+
+```text
+ok go ahead with A1 , but i had adoudt that why cantyou prepare an api endpoint and connect hat ot our mobile application you understadnw ath i am saying that how industry level standards will do right can you explain me dont implement until i say ok
+```
+
+### 94. 06:53
+
+```text
+ok go ahead with A2
+```
+
+### 95. 06:55
+
+```text
+ok go ahead with A3
+```
+
+### 96. 06:57
+
+```text
+ok go ahead with A4
+```
+
+### 97. 06:59
+
+```text
+ok option 1, i opened pattacare continue
+```
+
+### 98. 07:04
+
+```text
+sorry for the inturruption  i had a doudt why are you using new tester to loging you can you the test patient already there in the medplum server right we had 19 pateints you can you them right usethe [patient name removed] patient to login you understand waht i am saying
+```
+
+### 99. 07:05
+
+```text
+ok go ahead with the changes and continue A4 with [patient name removed]
+```
+
+### 100. 07:17
+
+```text
+ok write the docs, commit and push with same PAT
 ```

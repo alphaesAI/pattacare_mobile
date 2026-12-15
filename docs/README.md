@@ -26,6 +26,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [0008](decisions/0008-android-app-structure.md) | The Android app's structure: shared modules now, one module per feature later | Accepted |
 | [0009](decisions/0009-keeping-the-patient-signed-in-on-the-phone.md) | Keeping the patient signed in: refresh token encrypted with a Keystore key, access token in memory | Accepted |
 | [0010](decisions/0010-medicines-work-offline-and-reminders-run-on-the-phone.md) | Medicines work offline, and reminders run on the phone | Accepted |
+| [0011](decisions/0011-hospital-numbers-matched-exactly.md) | Hospital numbers are matched exactly; login emails come from the Patient record | Accepted |
 
 ## Steps
 
@@ -33,7 +34,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | --- | --- | --- |
 | [S0](steps/s0-repository-setup.md) | Repository setup | Done |
 | [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
-| [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; real Medplum connection waits for approval |
+| [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; on the real Medplum since 15 December 2026 |
 | [B4](steps/b4-medicines.md) | Medicines: prescriptions, today's doses, taken or skipped, undo | Done against the stand-in; real use waits for approval |
 | [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
 | [B6](steps/b6-daily-checkin.md) | Daily check-in with A2UI cards | Done against stand-ins; real use waits for approval |
@@ -41,6 +42,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in |
 | [B7](steps/b7-password-reset.md) | Password reset: a new code sets a new password | Done against the stand-in; real use waits for approval A17 |
 | [A2](steps/a2-medicines.md) | Medicines screen and reminders, working offline | Done against the stand-in; tested on a real phone |
+| [B3, part 2](steps/b3-on-the-real-medplum.md) | Sign-in on the real Medplum server (approvals A1 to A4, A17 part 2) | Done; tested on a real phone |
 
 ## Rules for these documents
 

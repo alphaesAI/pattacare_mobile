@@ -50,18 +50,28 @@ def test_only_a_keyed_hash_of_the_code_is_compared() -> None:
 # ------------------------------------------------------------------ MRN and passwords
 
 
-@pytest.mark.parametrize(("typed", "expected"), [(" arunai-001 ", "ARUNAI-001"), ("M1", "M1")])
-def test_mrns_are_matched_in_upper_case(typed: str, expected: str) -> None:
+@pytest.mark.parametrize(
+    ("typed", "expected"),
+    [
+        (" ARUNAI-001 ", "ARUNAI-001"),
+        ("abc12345", "abc12345"),
+        ("ABc_02", "ABc_02"),
+        ("M1", "M1"),
+    ],
+)
+def test_mrns_keep_their_letters_as_typed(typed: str, expected: str) -> None:
     assert codes.normalize_mrn(typed) == expected
 
 
-@pytest.mark.parametrize("typed", ["", "-ABC", "AB C", "AB/12", "A" * 41, "ABC@x"])
+@pytest.mark.parametrize("typed", ["", "-ABC", "_ABC", "AB C", "AB/12", "A" * 41, "ABC@x"])
 def test_unusual_mrns_are_refused(typed: str) -> None:
     assert codes.normalize_mrn(typed) is None
 
 
-def test_the_hidden_login_email_is_made_from_the_mrn() -> None:
-    assert codes.login_email("ARUNAI-001", "patients.example") == "mrn-arunai-001@patients.example"
+def test_the_hidden_login_email_is_made_from_the_patient_record_id() -> None:
+    assert (
+        codes.login_email("8F2C-AB12", "patients.example") == "patient-8f2c-ab12@patients.example"
+    )
 
 
 @pytest.mark.parametrize(

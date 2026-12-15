@@ -76,7 +76,7 @@ def test_the_invite_links_the_existing_patient_and_limits_them_to_their_records(
     activate(signin_client, issue_code(fake))
 
     (invite,) = fake.invites
-    assert invite["email"] == "mrn-arunai-001@patients.pattacare.com"
+    assert invite["email"] == f"patient-{patient_id}@patients.pattacare.com"
     assert invite["sendEmail"] is False
     assert invite["membership"]["profile"] == {"reference": f"Patient/{patient_id}"}
     (access,) = invite["membership"]["access"]
@@ -103,7 +103,7 @@ def test_a_code_may_be_typed_in_lower_case(
 ) -> None:
     code = issue_code(fake).lower().replace("-", " ")
 
-    assert activate(signin_client, code, mrn=" arunai-001 ").status_code == 200
+    assert activate(signin_client, code, mrn=" ARUNAI-001 ").status_code == 200
 
 
 def test_wrong_codes_are_counted_and_the_fifth_cancels_the_code(
@@ -180,10 +180,41 @@ def activated(signin_client: TestClient, fake: FakeMedplum, patient_id: str) -> 
 
 @pytest.mark.usefixtures("activated")
 def test_sign_in_with_mrn_and_password(signin_client: TestClient) -> None:
-    response = login(signin_client, mrn="arunai-001")
+    response = login(signin_client, mrn="ARUNAI-001")
 
     assert response.status_code == 200
     assert response.json()["access_token"]
+
+
+@pytest.mark.usefixtures("activated")
+def test_the_mrn_must_be_typed_with_the_same_capital_letters(signin_client: TestClient) -> None:
+    response = login(signin_client, mrn="arunai-001")
+
+    assert response.status_code == 401
+
+
+def test_mrns_that_differ_only_in_capitals_are_different_patients(
+    signin_client: TestClient, fake: FakeMedplum
+) -> None:
+    small = fake.add_patient("abc123456", given="Manual")
+    capitals = fake.add_patient("ABC123456", given="Demo")
+    assert (
+        activate(signin_client, issue_code(fake, "abc123456"), mrn="abc123456").status_code == 200
+    )
+    assert (
+        activate(
+            signin_client, issue_code(fake, "ABC123456"), "another long password", "ABC123456"
+        ).status_code
+        == 200
+    )
+
+    emails = {
+        invite["membership"]["profile"]["reference"]: invite["email"] for invite in fake.invites
+    }
+    assert emails[f"Patient/{small}"] != emails[f"Patient/{capitals}"]
+    assert login(signin_client, mrn="abc123456").status_code == 200
+    assert login(signin_client, "another long password", "ABC123456").status_code == 200
+    assert login(signin_client, mrn="ABC123456").status_code == 401
 
 
 @pytest.mark.usefixtures("activated")
@@ -420,7 +451,7 @@ def test_logs_never_contain_the_mrn_code_password_or_tokens(
         PASSWORD,
         tokens["access_token"],
         tokens["refresh_token"],
-        "mrn-arunai-001",
+        "@patients.pattacare.com",
     ):
         assert secret not in output
     for line in output.splitlines():

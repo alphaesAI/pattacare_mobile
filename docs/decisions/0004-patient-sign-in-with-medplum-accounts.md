@@ -26,7 +26,7 @@ Option 1, chosen by the user.
 
 1. **One-time code.** Staff create a code for a patient (a command at first, a web screen later). It is 8 characters and easy to read, for example `K7QM-3HXP`. It is single use, and is stored only in hashed form.
 2. **Activation.** The patient enters MRN, code and a new password. The backend checks the code, then creates the patient's Medplum login with that password through Medplum's invite, without sending any email. The code is then marked used.
-3. **Hidden login email.** Medplum's password login needs an email, so each login uses an internal address made from the MRN, such as `mrn-<MRN>@patients.pattacare.com`. The patient never sees it, and no email is ever sent to it.
+3. **Hidden login email.** Medplum's password login needs an email, so each login uses an internal address made from the Patient record's id, such as `patient-<id>@patients.pattacare.com`. The patient never sees it, and no email is ever sent to it. (Until 15 December 2026 it was made from the MRN; see decision [0011](0011-hospital-numbers-matched-exactly.md).)
 4. **Sign-in.** The patient enters MRN and password. The backend checks its own lock, then signs in to Medplum with the authorization-code flow and PKCE, and returns the patient's own tokens to the app.
 5. **Using the app.** Each request carries the patient's token. The backend passes it to Medplum, and Medplum's access rule allows only that patient's records.
 6. **Staying signed in.** Tokens are kept in Android's encrypted storage and renewed automatically. Sign-out ends the session in Medplum as well.

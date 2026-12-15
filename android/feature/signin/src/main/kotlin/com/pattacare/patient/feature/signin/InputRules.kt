@@ -13,13 +13,16 @@ object InputRules {
     /** The backend's code alphabet: no 0, O, 1, I or L, which look alike. */
     private const val CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
-    /** Hospital numbers: capital letters, digits and dashes. */
+    /**
+     * Hospital numbers: letters, digits, dashes and underscores, kept exactly as typed. Capital and
+     * small letters are not changed, because the hospital may have two numbers that differ only in
+     * them (for example "abc123456" and "ABC123456").
+     */
     fun cleanHospitalNumber(typed: String): String = typed
-        .uppercase()
-        .filter { it in 'A'..'Z' || it in '0'..'9' || it == '-' }
+        .filter { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_' }
         .take(NUMBER_MAX)
 
-    fun hospitalNumberLooksRight(number: String): Boolean = number.isNotEmpty() && number.first() != '-'
+    fun hospitalNumberLooksRight(number: String): Boolean = number.isNotEmpty() && number.first().isLetterOrDigit()
 
     /**
      * Codes: lower case, spaces and dashes are fine, as when pasted from a message. Look-alike

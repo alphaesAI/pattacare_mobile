@@ -206,7 +206,7 @@ class AuthService:
         except VersionConflictError as exc:
             raise AuthFailedError from exc
 
-        email = codes.login_email(normalized_mrn, self._settings.patient_email_domain)
+        email = codes.login_email(patient.id, self._settings.patient_email_domain)
         try:
             await self._medplum.invite_patient(
                 patient=patient, email=email, password=password, access_policy_id=self._policy_id
@@ -235,8 +235,13 @@ class AuthService:
         locked = self._lock.seconds_locked(normalized_mrn)
         if locked:
             raise AccountLockedError(locked)
-        email = codes.login_email(normalized_mrn, self._settings.patient_email_domain)
+        # The login email comes from the Patient record, so find it first. An unknown number gets
+        # the same answer as a wrong password, and counts the same, so numbers cannot be probed.
+        patient = await self._medplum.find_patient_by_mrn(self._mrn_system, normalized_mrn)
         try:
+            if patient is None:
+                raise InvalidCredentialsError("No single patient with this MRN")
+            email = codes.login_email(patient.id, self._settings.patient_email_domain)
             tokens = await self._medplum.login(email, password)
         except InvalidCredentialsError as exc:
             self._lock.record_failure(normalized_mrn)

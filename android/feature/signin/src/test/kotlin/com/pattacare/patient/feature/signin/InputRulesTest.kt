@@ -7,9 +7,12 @@ import org.junit.Test
 
 class InputRulesTest {
     @Test
-    fun `hospital numbers become capitals, keep dashes and drop anything else`() {
-        assertEquals("TEST-0001", InputRules.cleanHospitalNumber(" test-0001 "))
-        assertEquals("AB12", InputRules.cleanHospitalNumber("a/b.1 2"))
+    fun `hospital numbers keep their letters as typed, keep dashes and underscores, and drop anything else`() {
+        assertEquals("test-0001", InputRules.cleanHospitalNumber(" test-0001 "))
+        assertEquals("abc12345", InputRules.cleanHospitalNumber("abc12345"))
+        assertEquals("ABc_02", InputRules.cleanHospitalNumber("ABc_02"))
+        assertEquals("ab12", InputRules.cleanHospitalNumber("a/b.1 2"))
+        assertFalse(InputRules.hospitalNumberLooksRight("_123"))
         assertEquals(40, InputRules.cleanHospitalNumber("A".repeat(60)).length)
         assertFalse(InputRules.hospitalNumberLooksRight("-123"))
         assertFalse(InputRules.hospitalNumberLooksRight(""))

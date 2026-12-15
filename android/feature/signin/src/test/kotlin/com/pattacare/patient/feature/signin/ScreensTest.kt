@@ -107,13 +107,15 @@ class ScreensTest {
     }
 
     @Test
-    fun `the hospital number becomes capitals while typing, without losing letters`() {
+    fun `the hospital number keeps its capital and small letters while typing, without losing any`() {
         val number = TextFieldState()
         signIn(SignInUiState(), number = number)
 
-        compose.onNode(hasSetTextAction() and hasText("Hospital number")).performTextInput("test-0002 x")
+        compose.onNode(hasSetTextAction() and hasText("Hospital number")).performTextInput("ABc_02 x")
 
-        assertEquals("TEST-0002X", number.text.toString())
+        assertEquals("ABc_02x", number.text.toString())
+        compose.onNodeWithText("Type it exactly as on your papers, with the same capital and small letters.")
+            .assertIsDisplayed()
     }
 
     @Test

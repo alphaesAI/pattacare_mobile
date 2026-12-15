@@ -65,7 +65,7 @@ Staff run this on the server, with the settings in place:
 uv run python -m pattacare_mobile.cli issue-code <MRN>
 ```
 
-It prints the code once, for example `K7QM-3HXP`, valid for 72 hours and single use. Any earlier unused code for the patient stops working. Only a keyed hash of the code is stored, in a Medplum `Task` on the patient.
+Type the MRN exactly as the hospital stores it, with the same capital and small letters: `abc123456` and `ABC123456` are different patients. It prints the code once, for example `K7QM-3HXP`, valid for 72 hours and single use. Any earlier unused code for the patient stops working. Only a keyed hash of the code is stored, in a Medplum `Task` on the patient.
 
 ## Run it on your computer
 

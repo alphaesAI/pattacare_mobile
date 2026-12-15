@@ -6,28 +6,30 @@ Server security problems are not listed here, because this repository is public.
 
 **Status:** Waiting · Approved · Done · Refused
 
+Management approved all items (A1 to A18) on 14 December 2026. The team then chose to do A1 to A6, A9, A10, A14 and part 2 of A17 first; the others are on hold until the team says so.
+
 ## Summary
 
 | # | Step | What needs approval | Status |
 | --- | --- | --- | --- |
-| A1 | B3 Sign-in | The mobile backend's own Medplum account | Waiting |
-| A2 | B3 Sign-in | A sign-in account for patients in Medplum | Waiting |
-| A3 | B3 Sign-in | The access rule "a patient sees only their own records" | Waiting |
-| A4 | B3 Sign-in | A sign-in test with one test patient | Waiting |
-| A5 | B4 Medicines | The access rule also allows reading prescriptions and recording doses | Waiting |
-| A6 | B4 Medicines | Test prescriptions for test patients | Waiting |
-| A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Waiting |
-| A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Waiting |
-| A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Waiting |
-| A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Waiting |
-| A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Waiting |
-| A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Waiting |
-| A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Waiting |
-| A14 | B6 Check-in | A doctor approves what the app shows after a high-risk check-in, and the pulse and drain limits | Waiting |
-| A15 | A0 Android setup | A Google Play developer account and the app's signing key | Waiting |
-| A16 | A1 Sign-in | The hospital phone number the app shows | Waiting |
-| A17 | A1 Sign-in | How a forgotten password is reset | Waiting |
-| A18 | A2 Medicines | Google Play's declaration for exact-time medicine reminders | Waiting |
+| A1 | B3 Sign-in | The mobile backend's own Medplum account | Done (15 Dec 2026) |
+| A2 | B3 Sign-in | A sign-in account for patients in Medplum | Done (15 Dec 2026) |
+| A3 | B3 Sign-in | The access rule "a patient sees only their own records" | Done (15 Dec 2026) |
+| A4 | B3 Sign-in | A sign-in test with one test patient | Done (15 Dec 2026) |
+| A5 | B4 Medicines | The access rule also allows reading prescriptions and recording doses | Approved |
+| A6 | B4 Medicines | Test prescriptions for test patients | Approved |
+| A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Approved; on hold |
+| A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Approved; on hold |
+| A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Approved |
+| A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Approved |
+| A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Approved; on hold |
+| A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Approved; on hold |
+| A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Approved; on hold |
+| A14 | B6 Check-in | A doctor approves what the app shows after a high-risk check-in, and the pulse and drain limits | Approved |
+| A15 | A0 Android setup | A Google Play developer account and the app's signing key | Approved; on hold |
+| A16 | A1 Sign-in | The hospital phone number the app shows | Approved; on hold |
+| A17 | A1 Sign-in | How a forgotten password is reset | Part 2 done (15 Dec 2026); part 1 on hold |
+| A18 | A2 Medicines | Google Play's declaration for exact-time medicine reminders | Approved; on hold |
 
 ## Step B3: patient sign-in
 
@@ -40,7 +42,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | One new ClientApplication and its project membership. Medplum only lets **project admins** create logins, so this account needs project-admin rights. |
 | **Risk** | High if the secret leaks, because of the admin rights. The secret is kept only in the backend's settings on the server, never in the app or in this repository. Its use is limited to the actions above. |
 | **How to undo** | Delete the ClientApplication, or create a new secret. The old secret then stops working at once. |
-| **Status** | Waiting |
+| **Status** | Done (15 Dec 2026) |
 
 ### A2. A sign-in account for patients
 
@@ -51,7 +53,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | One new ClientApplication |
 | **Risk** | Low. It only allows sign-in, and every patient is still limited by A3. |
 | **How to undo** | Delete the ClientApplication. Patients can then no longer sign in. |
-| **Status** | Waiting |
+| **Status** | Done (15 Dec 2026) |
 
 ### A3. Access rule: a patient sees only their own records
 
@@ -62,7 +64,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | One new AccessPolicy, attached to each patient login when it is created |
 | **Risk** | Low, and it lowers risk. Mistakes in it are found by the test in A4 before any real patient uses the app. |
 | **How to undo** | Delete the AccessPolicy. Patient logins then cannot read anything. |
-| **Status** | Waiting |
+| **Status** | Done (15 Dec 2026) |
 
 ### A4. Sign-in test with one test patient
 
@@ -73,7 +75,8 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | One patient login and one Task (the used code) for that test patient |
 | **Risk** | Low. Test data only. |
 | **How to undo** | Remove the test login's project membership and the Task |
-| **Status** | Waiting |
+| **Result** | Done with an existing test patient on 15 December 2026. Setup, sign-out, sign-in, wrong password and password reset all worked, and the patient could not find or read any other patient. Details in [the step file](steps/b3-on-the-real-medplum.md). |
+| **Status** | Done (15 Dec 2026) |
 
 ## Step B4: medicines
 
@@ -86,7 +89,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | The AccessPolicy from A3 gets these resource types |
 | **Risk** | Low. Still limited to the patient's own records. A patient cannot change prescriptions. |
 | **How to undo** | Remove the resource types from the AccessPolicy |
-| **Status** | Waiting |
+| **Status** | Approved |
 
 ### A6. Test prescriptions for test patients
 
@@ -97,7 +100,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | A few new MedicationRequest records, test data only |
 | **Risk** | Low |
 | **How to undo** | Delete those records |
-| **Status** | Waiting |
+| **Status** | Approved |
 
 ### A7. A "Prescribe" screen for doctors in the main PattaCare web app
 
@@ -108,7 +111,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, not in this repository. It needs its own design and approval. |
 | **Risk** | Medium. Wrong times would send wrong reminders, so the screen needs checks and review. |
 | **How to undo** | Not released until approved |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ### A8. No double reminders
 
@@ -119,7 +122,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, not in this repository |
 | **Risk** | Medium. A patient who stops using the app must get WhatsApp reminders again, so the rule needs care. |
 | **How to undo** | Turn the rule off |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ## Step B5: device readings
 
@@ -132,7 +135,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes on the server** | The AccessPolicy from A3 gets the Observation type, limited to the vital-signs category |
 | **Risk** | Low. Limited to the patient's own vital signs, so patients do not see other hospital records about them, such as risk scores. Patients will see vital signs taken at the hospital. |
 | **How to undo** | Remove the Observation type from the AccessPolicy |
-| **Status** | Waiting |
+| **Status** | Approved |
 
 ### A10. A doctor confirms the high/low ranges and the message
 
@@ -145,7 +148,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Nothing on the server. The confirmed values go into the backend. |
 | **Risk** | Medium if wrong: too wide misses real problems, too narrow worries patients for nothing |
 | **How to undo** | Change the values |
-| **Status** | Waiting |
+| **Status** | Approved |
 
 ### A11. Alerts and "patient reported" on the dashboard
 
@@ -156,7 +159,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, not in this repository. The "very high/low" alert limits need a doctor (as in A10). |
 | **Risk** | Medium. Too many alerts are ignored; too few miss problems. |
 | **How to undo** | Turn the alert rule off |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ## Step B6: daily check-in
 
@@ -169,7 +172,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project, plus one new secret key shared by the two backends |
 | **Risk** | Medium. The API can save check-ins for any patient, so the key must stay on the servers and the address must not be reachable from the internet. |
 | **How to undo** | Turn the API off or replace the key. The app then says the check-in is not available. |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ### A13. No WhatsApp check-in for app users
 
@@ -180,7 +183,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Code in the main PattaCare project |
 | **Risk** | Medium. A patient who stops using the app, or whose check-in the app cannot show, must get the WhatsApp link again. |
 | **How to undo** | Turn the rule off |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ### A14. What the app shows after a high-risk check-in
 
@@ -191,7 +194,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Nothing on the server. The approved wording goes into the backend and the app. |
 | **Risk** | Medium if wrong |
 | **How to undo** | Change the wording |
-| **Status** | Waiting |
+| **Status** | Approved |
 
 ## Step A0: Android project setup
 
@@ -205,7 +208,7 @@ Server security problems are not listed here, because this repository is public.
 | **Risk** | High if the key leaks or is lost. It is never stored in this repository. |
 | **How to undo** | Before the first release, everything can still be changed. After it, the app ID cannot change, and the upload key can only be replaced through Google. |
 | **When needed** | Before the first test release to real phones. Not needed for building and testing on emulators. |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ## Step A1: sign-in screens
 
@@ -218,7 +221,7 @@ Server security problems are not listed here, because this repository is public.
 | **What changes** | Nothing on any server. The number is set when the app is built. |
 | **Risk** | Low |
 | **How to undo** | Build the app with another number |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |
 
 ### A17. How a forgotten password is reset
 
@@ -230,7 +233,7 @@ Server security problems are not listed here, because this repository is public.
 | **Risk** | Medium. A reset given to the wrong person opens a patient's records. |
 | **How to undo** | Turn the reset off; patients then cannot recover a forgotten password |
 | **Until approved** | Staff must not give a new code to a patient who has already set up the app |
-| **Status** | Waiting |
+| **Status** | Part 2 (setting passwords) done on 15 December 2026. Part 1 (the staff process) is on hold. |
 
 ## Step A2: Medicines screen and reminders
 
@@ -244,4 +247,4 @@ Server security problems are not listed here, because this repository is public.
 | **Risk** | Low. If Google refuses, the app still reminds, up to 10 minutes late. |
 | **How to undo** | Remove the permission in a new version |
 | **When needed** | Before the first release on Google Play |
-| **Status** | Waiting |
+| **Status** | Approved; on hold for now |

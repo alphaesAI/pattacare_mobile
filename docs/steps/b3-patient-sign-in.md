@@ -15,7 +15,7 @@ Every other feature needs to know which patient is using the app, and must show 
 | --- | --- | --- |
 | Endpoints | `api/auth.py` | `POST /v1/auth/activate`, `/v1/auth/login`, `/v1/auth/refresh`, `/v1/auth/logout`, and `GET /v1/me` |
 | Sign-in rules | `auth/service.py` | One-time codes, activation, sign-in with the lock, renewal, sign-out, who is signed in |
-| Codes, MRNs, passwords | `auth/codes.py` | 8-character codes without look-alike characters; keyed hash (HMAC-SHA256); MRN check and upper-casing; hidden login email; password rules (8 to 128 characters, not only spaces) |
+| Codes, MRNs, passwords | `auth/codes.py` | 8-character codes without look-alike characters; keyed hash (HMAC-SHA256); MRN check (kept exactly as typed since decision 0011); hidden login email; password rules (8 to 128 characters, not only spaces) |
 | Locks | `auth/limiter.py` | 5 wrong passwords in 15 minutes lock that MRN for 15 minutes; at most 10 sign-in requests per client address per minute |
 | Medplum client | `medplum/client.py` | The only code that calls Medplum: the backend's own token (reused until shortly before it expires), patient search by MRN, Task search, create and update with version locking, invite, login with PKCE, token renewal, `/auth/me`, sign-out |
 | Error shape | `errors.py` | Every error is `{"error": {"code", "message"}}`. Bad requests never echo what was sent, so a password cannot come back in an error. |

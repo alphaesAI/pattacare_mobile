@@ -39,6 +39,7 @@ The screens marked "emulator" were photographed on an Android 16 emulator. The o
 - **"Where do I find this?"** opens a panel with an example of the discharge papers (with a made-up number), and the names the number may have ("MRN", "UHID").
 - **Paste code** finds the code inside a copied message, for example "Your code is k7qm-3hxp."
 - **The code is shown as `K7QM-3HXP`**, the way the hospital writes it. Small letters become capitals, and spaces and dashes are ignored.
+- **The hospital number is kept exactly as typed**, with its capital and small letters, because the hospital may have two numbers that differ only in them. A hint under the field says so. (Changed on 15 December 2026; see decision [0011](../decisions/0011-hospital-numbers-matched-exactly.md).)
 - **The hospital number is remembered** after the first sign-in. Next time only the password is asked, with "Change" for a different number.
 - **Clear problems in plain words**, next to where they can be fixed. A wrong password is cleared; nothing else typed is lost. A short vibration on each failure.
 - **No internet** says so, keeps everything typed, and the button says "Try again".

@@ -1,7 +1,7 @@
 # Step B7: password reset in the backend
 
 - **Date:** 13 December 2026
-- **Status:** Built and tested against the stand-in Medplum. Real use waits for management's approval: item A17 in [approvals.md](../approvals.md).
+- **Status:** Built and tested against the stand-in Medplum. Tested on the real Medplum on 15 December 2026 (approval A17 part 2); see [B3, part 2](b3-on-the-real-medplum.md).
 - **Decision:** [0004, patient sign-in with Medplum accounts](../decisions/0004-patient-sign-in-with-medplum-accounts.md) (updated)
 
 ## Why

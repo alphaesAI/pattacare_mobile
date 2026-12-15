@@ -1,5 +1,6 @@
 """Readings, end to end through the API, against the stand-in Medplum, with a test clock."""
 
+import json
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -339,5 +340,17 @@ def test_logs_never_contain_values_devices_or_ids(
     output = capsys.readouterr().out
     assert "Readings received" in output
     assert "Reading deleted" in output
-    for secret in ("187", "113", "Omron", "typed-0001", patient_id, result["reading"]["id"]):
+    for secret in ("Omron", "typed-0001", patient_id, result["reading"]["id"]):
         assert secret not in output
+    # Short numbers can appear by chance inside a random request id, time or duration, so the
+    # values are checked in every other field.
+    fields = [
+        f"{key}={value}"
+        for line in output.splitlines()
+        if line.startswith("{")
+        for key, value in json.loads(line).items()
+        if key not in {"request_id", "time", "duration_ms"}
+    ]
+    assert fields
+    for value in ("187", "113"):
+        assert not [field for field in fields if value in field]
