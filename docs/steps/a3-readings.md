@@ -55,6 +55,10 @@ The start of the tab always says: "Nobody is alerted when you save a reading. If
 - **Sign-out removes everything**, also when an answer arrives afterwards.
 - **Very large text**: cards and fields go below each other.
 
+## Added afterwards: a warning at sign-out
+
+Signing out removes everything from the phone, also readings and medicine answers that were not sent yet. When something is still waiting, the sign-out question now also says: "Some readings or answers are not sent yet. They will be lost if you sign out now." When nothing is waiting, the question is as before. Tested on the real phone, both ways.
+
 ## Checks
 
 | Check | Result |
@@ -96,7 +100,7 @@ All test readings were deleted. The server keeps them marked "entered in error".
 
 ## Not done yet
 
-- **Signing out removes readings that were not sent yet**, without a warning. The same is true for medicine answers. To be decided with the user.
+- **When the sign-in ends by itself** (for example after a password reset), readings and answers that were not sent yet are removed without a warning. To be decided with the user.
 - **A doctor confirms** the ranges, the message and the line "Nobody is alerted" (approval A10).
 - **Alerts for very high or low readings** (approval A11) and the "Call the hospital" button (approval A16) are on hold.
 - **Reading from devices** through Health Connect is a later step.

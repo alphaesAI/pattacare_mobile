@@ -20,6 +20,8 @@
     <string name="profile_server_retry">Try again</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of Pattacare?</string>
+    <string name="sign_out_unsent_title">Some readings or answers are not sent yet</string>
+    <string name="sign_out_unsent_body">They will be lost if you sign out now.</string>
     <string name="sign_out_body">Medicine reminders on this phone will stop until you sign in again.</string>
     <string name="stay_signed_in">Stay signed in</string>
 </resources>

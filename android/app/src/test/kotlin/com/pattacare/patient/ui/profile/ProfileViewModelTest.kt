@@ -1,13 +1,27 @@
 package com.pattacare.patient.ui.profile
 
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.medicines.MedicineRepository
+import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
+import com.pattacare.patient.core.data.medicines.PendingAnswer
+import com.pattacare.patient.core.data.readings.ReadingRepository
+import com.pattacare.patient.core.data.readings.ReadingsSnapshot
 import com.pattacare.patient.core.data.session.SessionRepository
+import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.Patient
+import com.pattacare.patient.core.model.Reading
+import com.pattacare.patient.core.model.ReadingSource
+import com.pattacare.patient.core.model.ReadingType
+import com.pattacare.patient.core.model.ReadingValues
+import com.pattacare.patient.core.model.RecordedAnswer
+import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.ServerStatus
 import com.pattacare.patient.core.model.SessionState
+import com.pattacare.patient.core.model.SkipReason
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -17,6 +31,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.Instant
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
@@ -57,7 +72,51 @@ class ProfileViewModelTest {
         }
     }
 
+    private class FakeMedicines : MedicineRepository {
+        override val snapshot = MutableStateFlow(MedicinesSnapshot(null, null, emptyList(), emptyMap(), emptyMap()))
+
+        override suspend fun refresh() = error("not used")
+
+        override suspend fun answer(doseId: String, answer: DoseAnswer, reason: SkipReason?) = error("not used")
+
+        override suspend fun undo(doseId: String) = error("not used")
+
+        override suspend fun sendWaiting() = error("not used")
+
+        override suspend fun clear() = Unit
+    }
+
+    private class FakeReadings : ReadingRepository {
+        override val snapshot = MutableStateFlow(ReadingsSnapshot())
+
+        override suspend fun refresh() = error("not used")
+
+        override suspend fun save(type: ReadingType, values: ReadingValues, measuredAt: Instant) = error("not used")
+
+        override suspend fun delete(id: String) = error("not used")
+
+        override suspend fun sendWaiting() = error("not used")
+
+        override suspend fun clear() = Unit
+    }
+
     private val session = FakeSession()
+    private val medicines = FakeMedicines()
+    private val readings = FakeReadings()
+
+    private fun answer(sending: Sending) =
+        PendingAnswer(RecordedAnswer(DoseAnswer.TAKEN, Instant.EPOCH, null), sending, null)
+
+    private fun reading(sending: Sending?) = Reading(
+        "r1",
+        ReadingType.WEIGHT,
+        ReadingValues(70.0),
+        Instant.EPOCH,
+        ReadingSource.MANUAL,
+        outOfRange = false,
+        deleteUntil = null,
+        sending = sending,
+    )
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -67,7 +126,7 @@ class ProfileViewModelTest {
 
     @Test
     fun `shows checking, then the answer`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session)
+        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings)
 
         assertEquals(ConnectionState.Checking, viewModel.connection.value)
         advanceUntilIdle()
@@ -77,7 +136,7 @@ class ProfileViewModelTest {
     @Test
     fun `try again checks once more`() = runTest(dispatcher) {
         val server = FakeServer(ServerStatus.Offline)
-        val viewModel = ProfileViewModel(server, session)
+        val viewModel = ProfileViewModel(server, session, medicines, readings)
         advanceUntilIdle()
         server.answer = ServerStatus.Online("0.1.0")
 
@@ -90,11 +149,33 @@ class ProfileViewModelTest {
 
     @Test
     fun `opening the profile loads the patient, and sign out reaches the session`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session)
+        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings)
         advanceUntilIdle()
 
         assertEquals("Test Patient", viewModel.patient.value?.name)
         viewModel.signOut()
         assertEquals(true, session.signedOut)
+    }
+
+    @Test
+    fun `only a waiting answer or reading counts as not sent`() = runTest(dispatcher) {
+        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings)
+        advanceUntilIdle()
+        assertEquals(false, viewModel.unsent.value)
+
+        // Saved, or refused by the backend: signing out loses nothing that could still be sent.
+        readings.snapshot.value = ReadingsSnapshot(listOf(reading(null), reading(Sending.REFUSED)))
+        medicines.snapshot.update { it.copy(pending = mapOf("d1" to answer(Sending.REFUSED))) }
+        advanceUntilIdle()
+        assertEquals(false, viewModel.unsent.value)
+
+        readings.snapshot.value = ReadingsSnapshot(listOf(reading(Sending.WAITING)))
+        advanceUntilIdle()
+        assertEquals(true, viewModel.unsent.value)
+
+        readings.snapshot.value = ReadingsSnapshot()
+        medicines.snapshot.update { it.copy(pending = mapOf("d1" to answer(Sending.WAITING))) }
+        advanceUntilIdle()
+        assertEquals(true, viewModel.unsent.value)
     }
 }

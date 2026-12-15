@@ -83,6 +83,31 @@ class ScreensTest {
         }
     }
 
+    private fun askSignOut(unsent: Boolean) {
+        compose.setContent {
+            PattacareTheme {
+                ProfileContent(null, ConnectionState.Checking, onRetry = {}, onSignOut = {}, unsent = unsent)
+            }
+        }
+        compose.onNodeWithText("Sign out").performClick()
+    }
+
+    @Test
+    fun `sign out warns when something is not sent yet`() {
+        askSignOut(unsent = true)
+
+        compose.onNodeWithText("Some readings or answers are not sent yet").assertIsDisplayed()
+        compose.onNodeWithText("They will be lost if you sign out now.").assertIsDisplayed()
+    }
+
+    @Test
+    fun `sign out does not warn when everything was sent`() {
+        askSignOut(unsent = false)
+
+        compose.onNodeWithText("Sign out of Pattacare?").assertIsDisplayed()
+        compose.onAllNodesWithText("not sent yet", substring = true).assertCountEquals(0)
+    }
+
     @Test
     fun `the profile shows the patient, and sign out asks first`() {
         var signedOut = 0

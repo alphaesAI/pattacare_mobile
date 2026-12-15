@@ -37,6 +37,8 @@ import com.pattacare.patient.BuildConfig
 import com.pattacare.patient.R
 import com.pattacare.patient.core.designsystem.PattacareLogo
 import com.pattacare.patient.core.designsystem.component.FormCard
+import com.pattacare.patient.core.designsystem.component.Notice
+import com.pattacare.patient.core.designsystem.component.NoticeTone
 import com.pattacare.patient.core.designsystem.component.PattacareIcons
 import com.pattacare.patient.core.designsystem.component.PrimaryButton
 import com.pattacare.patient.core.designsystem.component.QuietButton
@@ -49,9 +51,11 @@ import com.pattacare.patient.core.model.ServerStatus
 fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val patient by viewModel.patient.collectAsStateWithLifecycle()
+    val unsent by viewModel.unsent.collectAsStateWithLifecycle()
     ProfileContent(
         patient = patient,
         connection = connection,
+        unsent = unsent,
         onRetry = viewModel::check,
         onSignOut = viewModel::signOut,
     )
@@ -64,6 +68,7 @@ fun ProfileContent(
     onRetry: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    unsent: Boolean = false,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -93,6 +98,7 @@ fun ProfileContent(
     }
     if (confirming) {
         SignOutDialog(
+            unsent = unsent,
             onConfirm = {
                 confirming = false
                 onSignOut()
@@ -187,11 +193,23 @@ private fun ConnectionRow(connection: ConnectionState, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun SignOutDialog(unsent: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.sign_out_title)) },
-        text = { Text(stringResource(R.string.sign_out_body), style = MaterialTheme.typography.bodyLarge) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (unsent) {
+                    Notice(
+                        stringResource(R.string.sign_out_unsent_title),
+                        stringResource(R.string.sign_out_unsent_body),
+                        PattacareIcons.Alert,
+                        NoticeTone.Warning,
+                    )
+                }
+                Text(stringResource(R.string.sign_out_body), style = MaterialTheme.typography.bodyLarge)
+            }
+        },
         confirmButton = {
             PrimaryButton(
                 text = stringResource(R.string.sign_out),
