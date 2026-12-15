@@ -115,22 +115,22 @@ constructor(
         val time = TIME.format(dose.at.atZone(zone))
         val name = dose.medicine.name
         val title = context.getString(
-            if (reminder.second) R.string.reminder_second_title else R.string.reminder_title,
+            if (reminder.second) R.string.reminders_reminder_second_title else R.string.reminders_reminder_title,
             name,
         )
         val text =
             if (reminder.second) {
-                context.getString(R.string.reminder_second_text)
+                context.getString(R.string.reminders_reminder_second_text)
             } else {
-                context.getString(R.string.reminder_text, dose.medicine.dose ?: name, time)
+                context.getString(R.string.reminders_reminder_text, dose.medicine.dose ?: name, time)
             }
         // What a locked phone shows: no medicine name.
         val locked =
             NotificationCompat
                 .Builder(context, CHANNEL)
                 .setSmallIcon(PattacareIcons.Pill)
-                .setContentTitle(context.getString(R.string.reminder_public_title))
-                .setContentText(context.getString(R.string.reminder_public_text))
+                .setContentTitle(context.getString(R.string.reminders_reminder_public_title))
+                .setContentText(context.getString(R.string.reminders_reminder_public_text))
                 .build()
         val notification =
             NotificationCompat
@@ -146,10 +146,14 @@ constructor(
                 .setShowWhen(true)
                 .setAutoCancel(true)
                 .setContentIntent(openApp(id))
-                .addAction(0, context.getString(R.string.action_taken), answerIntent(dose.id, DoseAnswer.TAKEN, id))
                 .addAction(
                     0,
-                    context.getString(R.string.action_skip),
+                    context.getString(R.string.reminders_action_taken),
+                    answerIntent(dose.id, DoseAnswer.TAKEN, id),
+                )
+                .addAction(
+                    0,
+                    context.getString(R.string.reminders_action_skip),
                     answerIntent(dose.id, DoseAnswer.SKIPPED, id),
                 )
                 .build()
@@ -194,10 +198,10 @@ constructor(
         val channel =
             NotificationChannel(
                 CHANNEL,
-                context.getString(R.string.channel_name),
+                context.getString(R.string.reminders_channel_name),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = context.getString(R.string.channel_description)
+                description = context.getString(R.string.reminders_channel_description)
                 lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
             }
         context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)

@@ -10,7 +10,15 @@ from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import AwareDatetime, BaseModel, Field, FiniteFloat
 
 from ..errors import ApiError
-from ..readings.model import CLIENT_ID, NewReading, Reading, ReadingType, Source
+from ..readings.model import (
+    CLIENT_ID,
+    MEASURES,
+    OUT_OF_RANGE_MESSAGE,
+    NewReading,
+    Reading,
+    ReadingType,
+    Source,
+)
 from ..readings.service import (
     DeleteNotAllowedError,
     ReadingNotFoundError,
@@ -107,6 +115,8 @@ class ReadingOut(BaseModel):
     device: str | None
     out_of_range: bool
     can_delete: bool
+    delete_until: datetime | None
+    measured_with: str | None  # for a pulse taken with another reading: that reading's ID
 
     @classmethod
     def of(cls, reading: Reading, service: ReadingService) -> Self:
@@ -119,6 +129,8 @@ class ReadingOut(BaseModel):
             device=reading.device,
             out_of_range=reading.out_of_range,
             can_delete=service.can_delete(reading),
+            delete_until=service.delete_until(reading),
+            measured_with=reading.measured_with,
         )
 
 
@@ -144,6 +156,22 @@ class SaveOut(BaseModel):
 
 class ReadingsOut(BaseModel):
     readings: list[ReadingOut]
+
+
+class MeasureOut(BaseModel):
+    lowest: float  # below this the value is a typing mistake
+    highest: float
+    usual_low: float | None  # outside this the patient sees the out-of-range message
+    usual_high: float | None
+    decimals: int
+
+
+class RulesOut(BaseModel):
+    """What the phone needs to check a reading without internet."""
+
+    measures: dict[str, MeasureOut]  # by the names used in readings; bpm also covers "pulse"
+    out_of_range_message: str
+    manual_max_age_days: int
 
 
 # ------------------------------------------------------------------ endpoints
@@ -177,6 +205,26 @@ async def recent_readings(
     """The patient's readings, newest first, including ones taken at the hospital."""
     found = await as_patient(lambda: service.recent(token, type, days))
     return ReadingsOut(readings=[ReadingOut.of(r, service) for r in found])
+
+
+@router.get("/rules")
+async def reading_rules(service: Service, token: Token) -> RulesOut:
+    """The limits and usual ranges, kept in one place here. The phone saves a copy, so a typing
+    mistake or an unusual value is noticed without internet too. The backend still checks."""
+    return RulesOut(
+        measures={
+            name: MeasureOut(
+                lowest=m.lowest,
+                highest=m.highest,
+                usual_low=m.normal_low,
+                usual_high=m.normal_high,
+                decimals=m.decimals,
+            )
+            for name, m in MEASURES.items()
+        },
+        out_of_range_message=OUT_OF_RANGE_MESSAGE,
+        manual_max_age_days=service.manual_max_age_days,
+    )
 
 
 @router.delete("/{reading_id}", status_code=204)

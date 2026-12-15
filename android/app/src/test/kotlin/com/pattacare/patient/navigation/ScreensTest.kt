@@ -33,12 +33,12 @@ class ScreensTest {
     @Test
     fun `a coming soon screen shows its title and text`() {
         compose.setContent {
-            PattacareTheme { ComingSoonScreen(AppR.string.tab_readings, AppR.string.readings_coming) }
+            PattacareTheme { ComingSoonScreen(AppR.string.tab_checkin, AppR.string.checkin_coming) }
         }
 
-        compose.onNodeWithText("Readings").assertIsDisplayed()
+        compose.onNodeWithText("Check-in").assertIsDisplayed()
         compose.onNodeWithText(
-            "Your blood pressure, oxygen, pulse and weight readings will appear here.",
+            "Your daily recovery check-in will appear here.",
         ).assertIsDisplayed()
     }
 

@@ -1,12 +1,14 @@
 package com.pattacare.patient.core.reminders
 
 import com.pattacare.patient.core.data.medicines.MedicineRepository
+import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -15,7 +17,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Starts reminders when the patient is signed in and stops everything when they sign out.
+ * Starts reminders and background sending when the patient is signed in, and stops everything
+ * when they sign out.
  * Started once, when the app starts.
  */
 @Singleton
@@ -24,6 +27,7 @@ class ReminderCoordinator
 constructor(
     private val session: SessionRepository,
     private val repository: MedicineRepository,
+    private val readings: ReadingRepository,
     private val reminders: Reminders,
     private val work: BackgroundWork,
     @param:ApplicationScope private val scope: CoroutineScope,
@@ -43,8 +47,13 @@ constructor(
     }
 
     /** Runs until sign-out: every change on the phone updates the reminders. */
-    private suspend fun whileSignedIn() {
+    private suspend fun whileSignedIn() = coroutineScope {
         work.refreshDaily()
+        launch {
+            readings.snapshot.collectLatest { snapshot ->
+                if (snapshot.readings.any { it.sending == Sending.WAITING }) work.sendReadingsSoon()
+            }
+        }
         repository.snapshot.collectLatest { snapshot ->
             if (snapshot.pending.values.any { it.sending == Sending.WAITING }) work.sendAnswersSoon()
             reminders.update()
@@ -56,5 +65,6 @@ constructor(
         work.stopAll()
         reminders.stopAll()
         repository.clear()
+        readings.clear()
     }
 }

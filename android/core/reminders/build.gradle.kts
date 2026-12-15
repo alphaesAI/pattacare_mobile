@@ -8,6 +8,8 @@ plugins {
 
 android {
     namespace = "com.pattacare.patient.core.reminders"
+    // Android joins all modules' texts in the app, and equal names silently replace each other.
+    resourcePrefix = "reminders_"
     compileSdk {
         version =
             release(

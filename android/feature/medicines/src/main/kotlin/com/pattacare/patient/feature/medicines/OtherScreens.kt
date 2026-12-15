@@ -52,7 +52,7 @@ private fun BackButton(onBack: () -> Unit) {
         onClick = onBack,
         colors = IconButtonDefaults.iconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
     ) {
-        Icon(painterResource(PattacareIcons.Back), contentDescription = stringResource(R.string.back))
+        Icon(painterResource(PattacareIcons.Back), contentDescription = stringResource(R.string.medicines_back))
     }
 }
 
@@ -74,7 +74,7 @@ internal fun AllMedicinesScreen(
                 BackButton(onBack)
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    stringResource(R.string.all_medicines),
+                    stringResource(R.string.medicines_all_medicines),
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.semantics { heading() },
                 )
@@ -83,7 +83,7 @@ internal fun AllMedicinesScreen(
         items(medicines, key = { it.id }) { MedicineRow(it, zone) }
         item {
             Text(
-                stringResource(R.string.all_note),
+                stringResource(R.string.medicines_all_note),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -127,10 +127,10 @@ private fun MedicineRow(medicine: Medicine, zone: ZoneId) {
                     )
                 }
                 if (medicine.asNeeded || medicine.times.isEmpty()) {
-                    Tag(stringResource(R.string.when_needed))
-                    Tag(stringResource(R.string.no_reminders))
+                    Tag(stringResource(R.string.medicines_when_needed))
+                    Tag(stringResource(R.string.medicines_no_reminders))
                 }
-                medicine.ends?.let { Tag(stringResource(R.string.until, UNTIL.format(it.atZone(zone)))) }
+                medicine.ends?.let { Tag(stringResource(R.string.medicines_until, UNTIL.format(it.atZone(zone)))) }
             }
         }
     }
@@ -169,19 +169,19 @@ internal fun ExactTimesScreen(onOpenSetting: () -> Unit, onNotNow: () -> Unit, m
             IconBadge(PattacareIcons.Clock, size = 96)
             Spacer(Modifier.height(16.dp))
             Text(
-                stringResource(R.string.exact_title),
+                stringResource(R.string.medicines_exact_title),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(8.dp))
             Text(
-                stringResource(R.string.exact_body),
+                stringResource(R.string.medicines_exact_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(16.dp))
-            listOf(R.string.exact_point_1, R.string.exact_point_2).forEach {
+            listOf(R.string.medicines_exact_point_1, R.string.medicines_exact_point_2).forEach {
                 Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         painterResource(PattacareIcons.CheckCircle),
@@ -194,8 +194,8 @@ internal fun ExactTimesScreen(onOpenSetting: () -> Unit, onNotNow: () -> Unit, m
                 }
             }
         }
-        PrimaryButton(stringResource(R.string.exact_yes), onOpenSetting, Modifier.fillMaxWidth())
+        PrimaryButton(stringResource(R.string.medicines_exact_yes), onOpenSetting, Modifier.fillMaxWidth())
         Spacer(Modifier.height(8.dp))
-        QuietButton(stringResource(R.string.exact_no), onNotNow, Modifier.fillMaxWidth())
+        QuietButton(stringResource(R.string.medicines_exact_no), onNotNow, Modifier.fillMaxWidth())
     }
 }

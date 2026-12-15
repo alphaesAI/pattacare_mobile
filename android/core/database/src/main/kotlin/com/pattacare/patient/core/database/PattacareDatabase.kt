@@ -1,6 +1,7 @@
 package com.pattacare.patient.core.database
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -12,12 +13,26 @@ import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
 @Database(
-    entities = [MedicineEntity::class, ScheduleInfoEntity::class, AnswerEntity::class, PendingAnswerEntity::class],
-    version = 1,
+    entities = [
+        MedicineEntity::class,
+        ScheduleInfoEntity::class,
+        AnswerEntity::class,
+        PendingAnswerEntity::class,
+        ReadingEntity::class,
+        PendingReadingEntity::class,
+        ReadingLimitEntity::class,
+        ReadingRulesEntity::class,
+        ReadingRefreshEntity::class,
+    ],
+    version = 2,
+    // Version 2 only adds the reading tables, so Room writes the migration from the saved layouts.
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
     exportSchema = true,
 )
 abstract class PattacareDatabase : RoomDatabase() {
     abstract fun medicineDao(): MedicineDao
+
+    abstract fun readingDao(): ReadingDao
 }
 
 @Module
@@ -34,4 +49,7 @@ object DatabaseModule {
 
     @Provides
     fun medicineDao(database: PattacareDatabase): MedicineDao = database.medicineDao()
+
+    @Provides
+    fun readingDao(database: PattacareDatabase): ReadingDao = database.readingDao()
 }

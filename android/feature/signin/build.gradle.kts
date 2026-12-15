@@ -9,6 +9,8 @@ plugins {
 
 android {
     namespace = "com.pattacare.patient.feature.signin"
+    // Android joins all modules' texts in the app, and equal names silently replace each other.
+    resourcePrefix = "signin_"
     compileSdk {
         version =
             release(

@@ -43,13 +43,13 @@ fun MedicinesEntry(modifier: Modifier = Modifier, viewModel: MedicinesViewModel 
                 is MedicinesMessage.Answered -> {
                     val text =
                         when {
-                            message.savedOnPhone -> resources.getString(R.string.saved_on_phone)
-                            message.answer == DoseAnswer.TAKEN -> resources.getString(R.string.marked_taken)
-                            else -> resources.getString(R.string.marked_skipped)
+                            message.savedOnPhone -> resources.getString(R.string.medicines_saved_on_phone)
+                            message.answer == DoseAnswer.TAKEN -> resources.getString(R.string.medicines_marked_taken)
+                            else -> resources.getString(R.string.medicines_marked_skipped)
                         }
                     val result = snackbar.showSnackbar(
                         text,
-                        resources.getString(R.string.undo),
+                        resources.getString(R.string.medicines_undo),
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undo(message.doseId)
@@ -57,10 +57,10 @@ fun MedicinesEntry(modifier: Modifier = Modifier, viewModel: MedicinesViewModel 
 
                 is MedicinesMessage.Refused -> snackbar.showSnackbar(message.text, duration = SnackbarDuration.Long)
 
-                MedicinesMessage.Undone -> snackbar.showSnackbar(resources.getString(R.string.undone))
+                MedicinesMessage.Undone -> snackbar.showSnackbar(resources.getString(R.string.medicines_undone))
 
                 MedicinesMessage.UndoNeedsInternet -> snackbar.showSnackbar(
-                    resources.getString(R.string.undo_needs_internet),
+                    resources.getString(R.string.medicines_undo_needs_internet),
                 )
             }
         }

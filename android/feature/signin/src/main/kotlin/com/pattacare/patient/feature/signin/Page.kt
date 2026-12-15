@@ -57,7 +57,7 @@ internal fun FormPage(
                         ) {
                             Icon(
                                 painterResource(PattacareIcons.Back),
-                                contentDescription = stringResource(R.string.back),
+                                contentDescription = stringResource(R.string.signin_back),
                                 modifier = Modifier.padding(9.dp),
                             )
                         }

@@ -8,6 +8,8 @@ plugins {
 
 android {
     namespace = "com.pattacare.patient.feature.medicines"
+    // Android joins all modules' texts in the app, and equal names silently replace each other.
+    resourcePrefix = "medicines_"
     compileSdk {
         version =
             release(

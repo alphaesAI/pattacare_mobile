@@ -62,17 +62,17 @@ internal fun WelcomeScreen(
                     Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Feature(PattacareIcons.Pill, stringResource(R.string.welcome_feature_medicines))
-                    Feature(PattacareIcons.HeartPulse, stringResource(R.string.welcome_feature_readings))
-                    Feature(PattacareIcons.Checklist, stringResource(R.string.welcome_feature_checkin))
+                    Feature(PattacareIcons.Pill, stringResource(R.string.signin_welcome_feature_medicines))
+                    Feature(PattacareIcons.HeartPulse, stringResource(R.string.signin_welcome_feature_readings))
+                    Feature(PattacareIcons.Checklist, stringResource(R.string.signin_welcome_feature_checkin))
                 }
             }
             Column(
                 Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                PrimaryButton(stringResource(R.string.sign_in), onSignIn)
-                SecondaryButton(stringResource(R.string.first_time), onSetUp)
+                PrimaryButton(stringResource(R.string.signin_sign_in), onSignIn)
+                SecondaryButton(stringResource(R.string.signin_first_time), onSetUp)
                 HelpRow(hospitalPhone)
             }
         }
@@ -104,13 +104,13 @@ private fun Hero() {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                stringResource(R.string.welcome_title),
+                stringResource(R.string.signin_welcome_title),
                 style = MaterialTheme.typography.headlineMedium,
                 color = Color.White,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(R.string.welcome_subtitle),
+                stringResource(R.string.signin_welcome_subtitle),
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center,

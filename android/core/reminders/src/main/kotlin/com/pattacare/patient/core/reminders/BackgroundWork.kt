@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.RefreshResult
+import com.pattacare.patient.core.data.readings.ReadingRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -38,6 +39,16 @@ constructor(@ApplicationContext private val context: Context) {
         WorkManager.getInstance(context).enqueueUniqueWork(SEND, ExistingWorkPolicy.KEEP, request)
     }
 
+    /** Sends readings saved without internet, as soon as there is internet. */
+    fun sendReadingsSoon() {
+        val request =
+            OneTimeWorkRequestBuilder<SendReadingsWorker>()
+                .setConstraints(online)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, Duration.ofSeconds(30))
+                .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(SEND_READINGS, ExistingWorkPolicy.KEEP, request)
+    }
+
     /** Fetches the medicine list once a day, so new prescriptions get reminders. */
     fun refreshDaily() {
         val request = PeriodicWorkRequestBuilder<RefreshMedicinesWorker>(
@@ -51,12 +62,14 @@ constructor(@ApplicationContext private val context: Context) {
     fun stopAll() {
         WorkManager.getInstance(context).run {
             cancelUniqueWork(SEND)
+            cancelUniqueWork(SEND_READINGS)
             cancelUniqueWork(REFRESH)
         }
     }
 
     private companion object {
         const val SEND = "send_medicine_answers"
+        const val SEND_READINGS = "send_readings"
         const val REFRESH = "refresh_medicines"
     }
 }
@@ -75,6 +88,17 @@ constructor(
         reminders.update()
         return if (allSent) Result.success() else Result.retry()
     }
+}
+
+@HiltWorker
+class SendReadingsWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: ReadingRepository,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = if (repository.sendWaiting()) Result.success() else Result.retry()
 }
 
 @HiltWorker

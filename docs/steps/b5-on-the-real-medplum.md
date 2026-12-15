@@ -1,7 +1,7 @@
 # Step B5, part 2: readings access on the real Medplum server
 
 - **Date:** 15 December 2026
-- **Status:** A9 done on the server. The Readings screen in the app is not built yet.
+- **Status:** A9 done on the server. The Readings screen was built in step [A3](a3-readings.md).
 - **Approvals:** A9 and A5 in [approvals.md](../approvals.md)
 - **Before this:** [B5, device readings](b5-device-readings.md) (built against the stand-in) and [B4, part 2](b4-on-the-real-medplum.md) (medicines access)
 
@@ -67,4 +67,4 @@ This is fine for testing. It must be solved before many patients use the app, in
 ## What is next
 
 - **A10:** the high/low ranges and the message for a reading outside them.
-- **The Readings screen** in the app. The design is shown first.
+- **The Readings screen** in the app: built afterwards, in step [A3](a3-readings.md).

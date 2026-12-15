@@ -10,7 +10,7 @@ docs/approvals.md).
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from enum import StrEnum
 from typing import Any
@@ -26,6 +26,7 @@ SOURCE_SYSTEM = "https://pattacare.com/fhir/CodeSystem/reading-source"
 VITAL_SIGNS = {
     "coding": [{"system": CATEGORY_SYSTEM, "code": "vital-signs", "display": "Vital Signs"}]
 }
+PULSE_PART = "#pulse"  # never part of a client ID, which cannot contain "#"
 CLIENT_ID = re.compile(r"^[A-Za-z0-9\-._:]{8,100}$")
 # It must not say that the care team will see the reading: nobody is alerted yet (approval A11).
 OUT_OF_RANGE_MESSAGE = "This is outside the usual range. If you feel unwell, call the hospital."
@@ -78,6 +79,14 @@ TYPE_BY_CODE = {
     PULSE.code: ReadingType.PULSE,
     WEIGHT.code: ReadingType.WEIGHT,
 }
+# Every value a reading can hold, by the name used in the API. `bpm` also covers the optional pulse.
+MEASURES: dict[str, Measure] = {
+    "systolic": SYSTOLIC,
+    "diastolic": DIASTOLIC,
+    "spo2": OXYGEN,
+    "bpm": PULSE,
+    "kg": WEIGHT,
+}
 ALL_CODES = ",".join(f"{LOINC}|{code}" for code in TYPE_BY_CODE)
 
 
@@ -105,6 +114,8 @@ class Reading:
     device: str | None
     out_of_range: bool
     recorded_at: datetime | None
+    key: str | None = None  # our identifier; a pulse taken with another reading ends in #pulse
+    measured_with: str | None = None  # for such a pulse: the ID of that other reading
 
 
 # ------------------------------------------------------------------ checks
@@ -229,7 +240,7 @@ def observations(reading: NewReading, patient_id: str, now: datetime) -> list[di
 
     pulse = reading.values.get("pulse")
     if pulse is not None and reading.type is not ReadingType.PULSE:
-        extra = base(reading_key(reading, "#pulse"))
+        extra = base(reading_key(reading, PULSE_PART))
         extra["code"] = _concept(PULSE.code, PULSE.display)
         extra["valueQuantity"] = _quantity(PULSE, pulse)
         flag = _flag(PULSE, pulse)
@@ -306,4 +317,23 @@ def reading_from(observation: dict[str, Any]) -> Reading | None:
         device=(observation.get("device") or {}).get("display"),
         out_of_range=any(f in ("H", "L", "HH", "LL", "A", "AA") for f in flags),
         recorded_at=_parse_instant(observation.get("issued")),
+        key=next(
+            (
+                i.get("value")
+                for i in observation.get("identifier") or []
+                if i.get("system") == READING_ID_SYSTEM
+            ),
+            None,
+        ),
     )
+
+
+def link_pulses(readings: list[Reading]) -> list[Reading]:
+    """Tell each pulse taken with a blood pressure or oxygen reading which one it belongs to."""
+    by_key = {r.key: r.id for r in readings if r.key}
+    return [
+        replace(r, measured_with=by_key.get(r.key.removesuffix(PULSE_PART)))
+        if r.key and r.key.endswith(PULSE_PART)
+        else r
+        for r in readings
+    ]

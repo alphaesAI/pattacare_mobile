@@ -13,13 +13,13 @@ internal fun ProblemNotice(problem: SignInProblem?) {
     val (title, body, icon) =
         when (problem) {
             SignInProblem.NoInternet ->
-                Triple(R.string.no_internet_title, R.string.no_internet_body, PattacareIcons.WifiOff)
+                Triple(R.string.signin_no_internet_title, R.string.signin_no_internet_body, PattacareIcons.WifiOff)
 
             SignInProblem.TooManyAttempts ->
-                Triple(R.string.too_many_title, R.string.too_many_body, PattacareIcons.Alert)
+                Triple(R.string.signin_too_many_title, R.string.signin_too_many_body, PattacareIcons.Alert)
 
             SignInProblem.ServiceProblem ->
-                Triple(R.string.service_title, R.string.service_body, PattacareIcons.Alert)
+                Triple(R.string.signin_service_title, R.string.signin_service_body, PattacareIcons.Alert)
 
             else -> return
         }

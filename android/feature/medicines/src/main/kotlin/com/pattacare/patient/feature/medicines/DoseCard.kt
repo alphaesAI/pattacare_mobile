@@ -1,7 +1,6 @@
 package com.pattacare.patient.feature.medicines
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import com.pattacare.patient.core.designsystem.component.PattacareIcons
 import com.pattacare.patient.core.designsystem.component.PrimaryButton
 import com.pattacare.patient.core.designsystem.component.QuietButton
 import com.pattacare.patient.core.designsystem.component.SecondaryButton
+import com.pattacare.patient.core.designsystem.component.StatusTag
 import com.pattacare.patient.core.designsystem.theme.LocalExtraColors
 import com.pattacare.patient.core.model.Dose
 import com.pattacare.patient.core.model.DoseStatus
@@ -89,7 +89,7 @@ internal fun DoseCard(
                 )
             } else if (dose.status == DoseStatus.MISSED && dose.canAnswer) {
                 Text(
-                    stringResource(R.string.missed_note),
+                    stringResource(R.string.medicines_missed_note),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -97,14 +97,14 @@ internal fun DoseCard(
             if (dose.canAnswer) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (due) {
-                        PrimaryButton(stringResource(R.string.taken), onTaken, Modifier.weight(1f))
+                        PrimaryButton(stringResource(R.string.medicines_taken), onTaken, Modifier.weight(1f))
                     } else {
-                        SecondaryButton(stringResource(R.string.taken), onTaken, Modifier.weight(1f))
+                        SecondaryButton(stringResource(R.string.medicines_taken), onTaken, Modifier.weight(1f))
                     }
-                    SecondaryButton(stringResource(R.string.skip), onSkip, Modifier.weight(1f))
+                    SecondaryButton(stringResource(R.string.medicines_skip), onSkip, Modifier.weight(1f))
                 }
             } else if (dose.canUndo) {
-                QuietButton(stringResource(R.string.undo), onUndo)
+                QuietButton(stringResource(R.string.medicines_undo), onUndo)
             }
         }
     }
@@ -114,90 +114,64 @@ private data class ChipColors(val background: Color, val text: Color)
 
 @Composable
 private fun StatusChip(dose: Dose, zone: ZoneId, modifier: Modifier = Modifier) {
-    val dark = MaterialTheme.colorScheme.background.luminanceIsDark()
     val extra = LocalExtraColors.current
     val answeredAt = dose.answer?.answeredAt?.atZone(zone)?.let(TIME::format).orEmpty()
     val (text, colors) =
         when {
             dose.sending == Sending.WAITING ->
-                stringResource(R.string.status_waiting) to
-                    if (dark) {
-                        ChipColors(
-                            Color(0xFF1D3A6B),
-                            Color(0xFFC9DAFF),
-                        )
-                    } else {
-                        ChipColors(Color(0xFFE4ECFB), Color(0xFF2457A6))
-                    }
+                stringResource(R.string.medicines_status_waiting) to
+                    ChipColors(extra.infoContainer, extra.info)
 
             dose.sending == Sending.REFUSED ->
-                stringResource(R.string.status_refused) to
+                stringResource(R.string.medicines_status_refused) to
                     ChipColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
 
             else ->
                 when (dose.status) {
                     DoseStatus.UPCOMING ->
-                        stringResource(R.string.status_upcoming) to
+                        stringResource(R.string.medicines_status_upcoming) to
                             ChipColors(
                                 MaterialTheme.colorScheme.surfaceContainerHighest,
                                 MaterialTheme.colorScheme.onSurfaceVariant,
                             )
 
-                    DoseStatus.DUE -> stringResource(R.string.status_due) to
+                    DoseStatus.DUE -> stringResource(R.string.medicines_status_due) to
                         ChipColors(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.onPrimary)
 
-                    DoseStatus.TAKEN -> "✓ " + stringResource(R.string.status_taken, answeredAt) to
+                    DoseStatus.TAKEN -> "✓ " + stringResource(R.string.medicines_status_taken, answeredAt) to
                         ChipColors(extra.successContainer, extra.success)
 
-                    DoseStatus.TAKEN_LATE -> "✓ " + stringResource(R.string.status_taken_late, answeredAt) to
+                    DoseStatus.TAKEN_LATE -> "✓ " + stringResource(R.string.medicines_status_taken_late, answeredAt) to
                         ChipColors(extra.successContainer, extra.success)
 
                     DoseStatus.SKIPPED -> {
                         val reason = dose.answer?.skipReason?.let { stringResource(it.label()) }
                         (
-                            reason?.let { stringResource(R.string.status_skipped_reason, it) }
-                                ?: stringResource(R.string.status_skipped)
+                            reason?.let { stringResource(R.string.medicines_status_skipped_reason, it) }
+                                ?: stringResource(R.string.medicines_status_skipped)
                             ) to
-                            if (dark) {
-                                ChipColors(
-                                    Color(0xFF3D2E12),
-                                    Color(0xFFF2C46D),
-                                )
-                            } else {
-                                ChipColors(Color(0xFFFFF0D6), Color(0xFF8A5300))
-                            }
+                            ChipColors(extra.warningContainer, extra.warning)
                     }
 
-                    DoseStatus.MISSED -> stringResource(R.string.status_missed) to
+                    DoseStatus.MISSED -> stringResource(R.string.medicines_status_missed) to
                         ChipColors(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer)
                 }
         }
-    Row(
-        modifier
-            .background(colors.background, RoundedCornerShape(8.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dose.sending == Sending.WAITING) {
-            Icon(
-                painterResource(PattacareIcons.Cloud),
-                contentDescription = null,
-                tint = colors.text,
-                modifier = Modifier.size(14.dp).padding(end = 2.dp),
-            )
-        }
-        Text(text, style = MaterialTheme.typography.labelLarge, color = colors.text, fontWeight = FontWeight.Bold)
-    }
+    StatusTag(
+        text,
+        colors.background,
+        colors.text,
+        modifier,
+        icon = if (dose.sending == Sending.WAITING) PattacareIcons.Cloud else null,
+    )
 }
 
-private fun Color.luminanceIsDark(): Boolean = (0.299f * red + 0.587f * green + 0.114f * blue) < 0.5f
-
 internal fun SkipReason.label(): Int = when (this) {
-    SkipReason.UNWELL -> R.string.reason_unwell
-    SkipReason.FORGOT -> R.string.reason_forgot
-    SkipReason.RAN_OUT -> R.string.reason_ran_out
-    SkipReason.DOCTOR_STOPPED -> R.string.reason_doctor_stopped
-    SkipReason.OTHER -> R.string.reason_other
+    SkipReason.UNWELL -> R.string.medicines_reason_unwell
+    SkipReason.FORGOT -> R.string.medicines_reason_forgot
+    SkipReason.RAN_OUT -> R.string.medicines_reason_ran_out
+    SkipReason.DOCTOR_STOPPED -> R.string.medicines_reason_doctor_stopped
+    SkipReason.OTHER -> R.string.medicines_reason_other
 }
 
 /** "Morning", "Afternoon" or "Night" above a group of doses. */

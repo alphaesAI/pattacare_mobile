@@ -117,11 +117,11 @@ internal fun HospitalNumberField(
 ) {
     PattacareField(
         state = state,
-        label = stringResource(R.string.hospital_number),
+        label = stringResource(R.string.signin_hospital_number),
         icon = PattacareIcons.IdCard,
         // Password managers save it as the user name.
         modifier = modifier.semantics { contentType = ContentType.Username },
-        hint = stringResource(R.string.hospital_number_hint),
+        hint = stringResource(R.string.signin_hospital_number_hint),
         error = error,
         keyboardOptions =
         KeyboardOptions(
@@ -145,10 +145,10 @@ internal fun CodeField(
 ) {
     PattacareField(
         state = state,
-        label = stringResource(R.string.code),
+        label = stringResource(R.string.signin_code),
         icon = PattacareIcons.Key,
         modifier = modifier,
-        hint = stringResource(R.string.code_hint),
+        hint = stringResource(R.string.signin_code_hint),
         error = error,
         keyboardOptions =
         KeyboardOptions(
@@ -170,7 +170,7 @@ internal fun PasswordField(
     onToggleVisible: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    label: String = stringResource(R.string.password),
+    label: String = stringResource(R.string.signin_password),
     isNew: Boolean = false,
     error: String? = null,
 ) {
@@ -182,7 +182,7 @@ internal fun PasswordField(
             .semantics { contentType = if (isNew) ContentType.NewPassword else ContentType.Password },
         labelPosition = TextFieldLabelPosition.Above(),
         label = { Text(label, style = MaterialTheme.typography.titleSmall) },
-        placeholder = { Text(stringResource(R.string.password_placeholder)) },
+        placeholder = { Text(stringResource(R.string.signin_password_placeholder)) },
         leadingIcon = {
             Icon(painterResource(PattacareIcons.Lock), contentDescription = null, modifier = Modifier.size(22.dp))
         },
@@ -191,7 +191,7 @@ internal fun PasswordField(
                 Icon(
                     painterResource(if (visible) PattacareIcons.EyeOff else PattacareIcons.Eye),
                     contentDescription = stringResource(
-                        if (visible) R.string.hide_password else R.string.show_password,
+                        if (visible) R.string.signin_hide_password else R.string.signin_show_password,
                     ),
                 )
             }

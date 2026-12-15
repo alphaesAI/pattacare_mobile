@@ -44,6 +44,7 @@ All need `Authorization: Bearer <access token>` and use the patient's own token 
 | --- | --- |
 | `POST /v1/readings` | Save 1 to 100 readings: `blood_pressure` (`systolic`, `diastolic`, optional `pulse`), `oxygen` (`spo2`, optional `pulse`), `pulse` (`bpm`) or `weight` (`kg`). Each has a `client_id`, `measured_at` with a time zone, and a `source` (`manual` or `health_connect`). Each gets its own result: `saved`, `already_saved` or `refused` with a reason. |
 | `GET /v1/readings?type=&days=30` | Readings, newest first, including ones taken at the hospital (`source: clinic`) |
+| `GET /v1/readings/rules` | The limits, usual ranges and out-of-range message, so the phone can check a reading without internet |
 | `DELETE /v1/readings/{id}` | Delete a wrong typed reading within 10 minutes |
 
 Readings are FHIR vital-sign `Observation`s with LOINC codes. Impossible values are refused. Values outside the usual range are saved, marked high or low, and answered with "This is outside the usual range. If you feel unwell, call the hospital." The high/low ranges are a draft until a doctor confirms them.

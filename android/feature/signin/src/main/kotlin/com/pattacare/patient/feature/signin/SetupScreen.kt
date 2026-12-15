@@ -105,32 +105,32 @@ internal fun SetupScreen(
 
     FormPage(
         onBack = onBack,
-        title = stringResource(R.string.setup_title),
+        title = stringResource(R.string.signin_setup_title),
         bottom = {
             if (state.step == 1) {
                 PrimaryButton(
-                    stringResource(R.string.next),
+                    stringResource(R.string.signin_next),
                     onNext,
                     enabled = SetupUiState.detailsComplete(number.text, code.text),
                 )
-                SafetyNote(stringResource(R.string.screenshots_off))
+                SafetyNote(stringResource(R.string.signin_screenshots_off))
             } else {
                 PrimaryButton(
-                    text = stringResource(R.string.finish_setup),
+                    text = stringResource(R.string.signin_finish_setup),
                     onClick = {
                         keyboard?.hide()
                         onFinish()
                     },
                     enabled = SetupUiState.passwordOk(password.text),
                     loading = state.working,
-                    loadingText = stringResource(R.string.setting_up),
+                    loadingText = stringResource(R.string.signin_setting_up),
                 )
-                SafetyNote(stringResource(R.string.password_not_kept))
+                SafetyNote(stringResource(R.string.signin_password_not_kept))
             }
         },
     ) {
         Text(
-            stringResource(R.string.step_of, state.step, SetupUiState.STEPS),
+            stringResource(R.string.signin_step_of, state.step, SetupUiState.STEPS),
             style = MaterialTheme.typography.titleSmall,
             color = MaterialTheme.colorScheme.primary,
         )
@@ -170,15 +170,15 @@ private fun DetailsStep(
     val scope = rememberCoroutineScope()
     val wrong = state.problem == SignInProblem.WrongDetails
 
-    PageHeading(stringResource(R.string.setup_details_title))
+    PageHeading(stringResource(R.string.signin_setup_details_title))
     FormCard {
         HospitalNumberField(
             state = number,
             onNext = { codeFocus.requestFocus() },
             modifier = Modifier.fillMaxWidth(),
-            error = if (wrong) stringResource(R.string.wrong_code) else null,
+            error = if (wrong) stringResource(R.string.signin_wrong_code) else null,
         )
-        QuietButton(stringResource(R.string.where_to_find), onWhere, modifier = Modifier.padding(top = 0.dp))
+        QuietButton(stringResource(R.string.signin_where_to_find), onWhere, modifier = Modifier.padding(top = 0.dp))
         CodeField(
             state = code,
             onNext = onNext,
@@ -201,7 +201,7 @@ private fun DetailsStep(
             shape = RoundedCornerShape(10.dp),
         ) {
             Icon(painterResource(PattacareIcons.Paste), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text("  " + stringResource(R.string.paste_code), style = MaterialTheme.typography.titleSmall)
+            Text("  " + stringResource(R.string.signin_paste_code), style = MaterialTheme.typography.titleSmall)
         }
     }
 }
@@ -211,9 +211,9 @@ private fun PasswordStep(state: SetupUiState, password: TextFieldState, onFinish
     var visible by rememberSaveable { mutableStateOf(true) }
     val notAllowed = state.problem as? SignInProblem.PasswordNotAllowed
 
-    PageHeading(stringResource(R.string.setup_password_title))
+    PageHeading(stringResource(R.string.signin_setup_password_title))
     Text(
-        stringResource(R.string.setup_password_body),
+        stringResource(R.string.signin_setup_password_body),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -224,11 +224,11 @@ private fun PasswordStep(state: SetupUiState, password: TextFieldState, onFinish
             onToggleVisible = { visible = !visible },
             onDone = onFinish,
             modifier = Modifier.fillMaxWidth(),
-            label = stringResource(R.string.new_password),
+            label = stringResource(R.string.signin_new_password),
             isNew = true,
             error =
             notAllowed?.let {
-                it.message.ifBlank { null } ?: stringResource(R.string.password_not_allowed)
+                it.message.ifBlank { null } ?: stringResource(R.string.signin_password_not_allowed)
             },
         )
         PasswordRule(met = SetupUiState.passwordOk(password.text))
@@ -247,7 +247,7 @@ private fun PasswordRule(met: Boolean) {
             modifier = Modifier.size(20.dp),
         )
         Text(
-            stringResource(R.string.password_rule),
+            stringResource(R.string.signin_password_rule),
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = if (met) FontWeight.SemiBold else FontWeight.Normal,
             color = if (met) success else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -261,9 +261,9 @@ private fun WhereToFind(onDone: () -> Unit) {
         Modifier.padding(horizontal = 22.dp).padding(bottom = 16.dp).navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        PageHeading(stringResource(R.string.find_title))
+        PageHeading(stringResource(R.string.signin_find_title))
         Text(
-            stringResource(R.string.find_body),
+            stringResource(R.string.signin_find_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -276,11 +276,11 @@ private fun WhereToFind(onDone: () -> Unit) {
         ) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 val small = MaterialTheme.typography.bodySmall
-                Text(stringResource(R.string.find_example_heading), style = small, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.find_example_name), style = small)
+                Text(stringResource(R.string.signin_find_example_heading), style = small, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.signin_find_example_name), style = small)
                 Text(
                     buildAnnotatedString {
-                        append(stringResource(R.string.find_example_number_label) + " ")
+                        append(stringResource(R.string.signin_find_example_number_label) + " ")
                         withStyle(
                             SpanStyle(
                                 background = Color(0xFFFFE9A8),
@@ -288,20 +288,20 @@ private fun WhereToFind(onDone: () -> Unit) {
                                 fontWeight = FontWeight.Bold,
                             ),
                         ) {
-                            append(" " + stringResource(R.string.find_example_number) + " ")
+                            append(" " + stringResource(R.string.signin_find_example_number) + " ")
                         }
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
-                Text(stringResource(R.string.find_example_date), style = small)
+                Text(stringResource(R.string.signin_find_example_date), style = small)
             }
         }
         Text(
-            stringResource(R.string.find_cant),
+            stringResource(R.string.signin_find_cant),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PrimaryButton(stringResource(R.string.got_it), onDone)
+        PrimaryButton(stringResource(R.string.signin_got_it), onDone)
     }
 }
 
@@ -310,7 +310,7 @@ internal fun SetupDoneScreen(patient: Patient, onOpen: () -> Unit) {
     val extra = LocalExtraColors.current
     FormPage(
         onBack = null,
-        bottom = { PrimaryButton(stringResource(R.string.open_app), onOpen) },
+        bottom = { PrimaryButton(stringResource(R.string.signin_open_app), onOpen) },
     ) {
         Spacer(Modifier.height(48.dp))
         IconBadge(
@@ -324,17 +324,17 @@ internal fun SetupDoneScreen(patient: Patient, onOpen: () -> Unit) {
         Text(
             if (name.isBlank()) {
                 stringResource(
-                    R.string.done_title_no_name,
+                    R.string.signin_done_title_no_name,
                 )
             } else {
-                stringResource(R.string.done_title, name)
+                stringResource(R.string.signin_done_title, name)
             },
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            stringResource(R.string.done_body),
+            stringResource(R.string.signin_done_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

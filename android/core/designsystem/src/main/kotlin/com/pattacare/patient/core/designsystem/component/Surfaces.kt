@@ -1,5 +1,6 @@
 package com.pattacare.patient.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +23,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.pattacare.patient.core.designsystem.theme.LocalExtraColors
 
 /** A white rounded card that groups the fields of a form. */
 @Composable
@@ -36,7 +38,7 @@ fun FormCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() 
     }
 }
 
-enum class NoticeTone { Problem, Info }
+enum class NoticeTone { Problem, Warning, Info }
 
 /**
  * A short message at the top of a form, such as "No internet connection". Screen readers read
@@ -45,9 +47,11 @@ enum class NoticeTone { Problem, Info }
 @Composable
 fun Notice(title: String, body: String, icon: Int, tone: NoticeTone, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val extra = LocalExtraColors.current
     val (background, accent) =
         when (tone) {
             NoticeTone.Problem -> colors.errorContainer to colors.error
+            NoticeTone.Warning -> extra.warningContainer to extra.warning
             NoticeTone.Info -> colors.primaryContainer to colors.primary
         }
     Surface(
@@ -62,6 +66,21 @@ fun Notice(title: String, body: String, icon: Int, tone: NoticeTone, modifier: M
                 Text(body, style = MaterialTheme.typography.bodyMedium, color = colors.onSurface)
             }
         }
+    }
+}
+
+/** A short status in a coloured box, such as "Taken 08:10". Always words, never colour alone. */
+@Composable
+fun StatusTag(text: String, background: Color, color: Color, modifier: Modifier = Modifier, icon: Int? = null) {
+    Row(
+        modifier.background(background, RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) {
+            Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        }
+        Text(text, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.Bold)
     }
 }
 

@@ -57,13 +57,13 @@ internal fun HelpRow(hospitalPhone: String?, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.need_help),
+            stringResource(R.string.signin_need_help),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         TextButton(onClick = { context.dial(hospitalPhone) }) {
             Icon(painterResource(PattacareIcons.Phone), contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(" " + stringResource(R.string.call_hospital), style = MaterialTheme.typography.titleSmall)
+            Text(" " + stringResource(R.string.signin_call_hospital), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

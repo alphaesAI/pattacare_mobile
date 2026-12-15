@@ -108,20 +108,20 @@ internal fun SignInScreen(
         bottom = {
             val retry = state.problem == SignInProblem.NoInternet || state.problem == SignInProblem.ServiceProblem
             PrimaryButton(
-                text = stringResource(if (retry) R.string.try_again else R.string.sign_in),
+                text = stringResource(if (retry) R.string.signin_try_again else R.string.signin_sign_in),
                 onClick = submit,
                 enabled = state.canSubmit(number.text, password.text),
                 loading = state.working,
-                loadingText = stringResource(R.string.signing_in),
+                loadingText = stringResource(R.string.signin_signing_in),
             )
             HelpRow(hospitalPhone)
         },
     ) {
-        PageHeading(stringResource(R.string.welcome_back))
+        PageHeading(stringResource(R.string.signin_welcome_back))
         if (expired && state.problem == null) {
             Notice(
-                stringResource(R.string.expired_title),
-                stringResource(R.string.expired_body),
+                stringResource(R.string.signin_expired_title),
+                stringResource(R.string.signin_expired_body),
                 PattacareIcons.Shield,
                 NoticeTone.Info,
             )
@@ -146,14 +146,14 @@ internal fun SignInScreen(
                 error = if (state.problem ==
                     SignInProblem.WrongDetails
                 ) {
-                    stringResource(R.string.wrong_password)
+                    stringResource(R.string.signin_wrong_password)
                 } else {
                     null
                 },
             )
-            QuietButton(stringResource(R.string.forgot_password), onForgot)
+            QuietButton(stringResource(R.string.signin_forgot_password), onForgot)
         }
-        SafetyNote(stringResource(R.string.screenshots_off))
+        SafetyNote(stringResource(R.string.signin_screenshots_off))
     }
 }
 
@@ -171,13 +171,13 @@ private fun RememberedNumber(number: String, onChange: () -> Unit) {
             IconBadge(PattacareIcons.IdCard, size = 44)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
                 Text(
-                    stringResource(R.string.hospital_number),
+                    stringResource(R.string.signin_hospital_number),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(number, style = MaterialTheme.typography.titleMedium)
             }
-            QuietButton(stringResource(R.string.change), onChange)
+            QuietButton(stringResource(R.string.signin_change), onChange)
         }
     }
 }
@@ -206,15 +206,15 @@ private fun PausedScreen(
     val seconds = (left % 60).toInt()
     val spoken =
         stringResource(
-            R.string.paused_time_spoken,
-            pluralStringResource(R.plurals.minutes, minutes, minutes),
-            pluralStringResource(R.plurals.seconds, seconds, seconds),
+            R.string.signin_paused_time_spoken,
+            pluralStringResource(R.plurals.signin_minutes, minutes, minutes),
+            pluralStringResource(R.plurals.signin_seconds, seconds, seconds),
         )
 
     FormPage(
         onBack = onBack,
         bottom = {
-            SecondaryButton(stringResource(R.string.forgot_password), onForgot)
+            SecondaryButton(stringResource(R.string.signin_forgot_password), onForgot)
             HelpRow(hospitalPhone)
         },
     ) {
@@ -227,13 +227,13 @@ private fun PausedScreen(
             modifier = Modifier.align(Alignment.CenterHorizontally),
         )
         Text(
-            stringResource(R.string.paused_title),
+            stringResource(R.string.signin_paused_title),
             style = MaterialTheme.typography.headlineSmall,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
         Text(
-            stringResource(R.string.paused_body),
+            stringResource(R.string.signin_paused_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,

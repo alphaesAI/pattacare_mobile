@@ -11,6 +11,11 @@ Native Android app for patients, written in Kotlin with Jetpack Compose and Mate
 | `core/model` | Shared data types |
 | `core/network` | The connection to the mobile backend |
 | `core/data` | Repositories |
+| `core/database` | The medicines and readings saved on the phone |
+| `core/reminders` | Medicine reminders and background sending |
+| `feature/signin` | The sign-in screens |
+| `feature/medicines` | The Medicines tab |
+| `feature/readings` | The Readings tab |
 
 ## What you need
 

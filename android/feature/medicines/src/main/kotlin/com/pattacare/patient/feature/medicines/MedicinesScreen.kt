@@ -133,7 +133,7 @@ internal fun MedicinesScreen(
                             }
                             item {
                                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                    QuietButton(stringResource(R.string.all_medicines), actions.onShowAll)
+                                    QuietButton(stringResource(R.string.medicines_all_medicines), actions.onShowAll)
                                 }
                             }
                         }
@@ -156,46 +156,50 @@ private fun Prompts(state: MedicinesUiState, actions: MedicinesActions) {
                         IconBadge(PattacareIcons.Bell)
                         Spacer(Modifier.padding(6.dp))
                         Text(
-                            stringResource(R.string.ask_title),
+                            stringResource(R.string.medicines_ask_title),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                         )
                     }
                     Text(
-                        stringResource(R.string.ask_body),
+                        stringResource(R.string.medicines_ask_body),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    PrimaryButton(stringResource(R.string.ask_yes), actions.onTurnOnReminders, Modifier.fillMaxWidth())
+                    PrimaryButton(
+                        stringResource(R.string.medicines_ask_yes),
+                        actions.onTurnOnReminders,
+                        Modifier.fillMaxWidth(),
+                    )
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        QuietButton(stringResource(R.string.not_now), actions.onNotNow)
+                        QuietButton(stringResource(R.string.medicines_not_now), actions.onNotNow)
                     }
                 }
 
             ReminderPrompt.OFF ->
                 Column {
                     Notice(
-                        stringResource(R.string.off_title),
-                        stringResource(R.string.off_body),
+                        stringResource(R.string.medicines_off_title),
+                        stringResource(R.string.medicines_off_body),
                         PattacareIcons.BellOff,
                         NoticeTone.Problem,
                     )
-                    QuietButton(stringResource(R.string.turn_on), actions.onOpenNotificationSettings)
+                    QuietButton(stringResource(R.string.medicines_turn_on), actions.onOpenNotificationSettings)
                 }
 
             else -> Unit
         }
         if (state.offline || (state.today?.waiting ?: 0) > 0) {
             Notice(
-                stringResource(R.string.offline_title),
-                stringResource(R.string.offline_body),
+                stringResource(R.string.medicines_offline_title),
+                stringResource(R.string.medicines_offline_body),
                 PattacareIcons.WifiOff,
                 NoticeTone.Info,
             )
         } else if (state.serviceProblem) {
             Notice(
-                stringResource(R.string.service_title),
-                stringResource(R.string.service_body),
+                stringResource(R.string.medicines_service_title),
+                stringResource(R.string.medicines_service_body),
                 PattacareIcons.Alert,
                 NoticeTone.Problem,
             )
@@ -212,17 +216,17 @@ private fun Summary(doses: List<Dose>, zone: java.time.ZoneId) {
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SummaryTile(
-            stringResource(R.string.taken_count, taken, doses.size),
-            stringResource(R.string.taken_today),
+            stringResource(R.string.medicines_taken_count, taken, doses.size),
+            stringResource(R.string.medicines_taken_today),
             Modifier.weight(1f),
         )
         SummaryTile(
             next?.let { TIME.format(it.at.atZone(zone)) } ?: "✓",
             stringResource(
                 when {
-                    next == null -> R.string.none_left
-                    next.status == DoseStatus.DUE -> R.string.next_dose_due
-                    else -> R.string.next_dose
+                    next == null -> R.string.medicines_none_left
+                    next.status == DoseStatus.DUE -> R.string.medicines_next_dose_due
+                    else -> R.string.medicines_next_dose
                 },
             ),
             Modifier.weight(1f),
@@ -243,9 +247,9 @@ private fun SummaryTile(big: String, small: String, modifier: Modifier = Modifie
 }
 
 private enum class Group(val label: Int, val icon: Int) {
-    MORNING(R.string.morning, PattacareIcons.Sun),
-    AFTERNOON(R.string.afternoon, PattacareIcons.Sun),
-    NIGHT(R.string.night, PattacareIcons.Moon),
+    MORNING(R.string.medicines_morning, PattacareIcons.Sun),
+    AFTERNOON(R.string.medicines_afternoon, PattacareIcons.Sun),
+    NIGHT(R.string.medicines_night, PattacareIcons.Moon),
 }
 
 private fun groupOf(dose: Dose, zone: java.time.ZoneId): Group {
@@ -263,7 +267,7 @@ private fun Empty() {
         IconBadge(PattacareIcons.Pill, size = 96)
         Spacer(Modifier.height(16.dp))
         Text(
-            stringResource(R.string.empty_title),
+            stringResource(R.string.medicines_empty_title),
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics {
                 heading()
@@ -271,7 +275,7 @@ private fun Empty() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            stringResource(R.string.empty_body),
+            stringResource(R.string.medicines_empty_body),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -292,12 +296,12 @@ private fun SkipSheet(dose: Dose, actions: MedicinesActions) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.skip_title, dose.medicine.name),
+                stringResource(R.string.medicines_skip_title, dose.medicine.name),
                 style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                stringResource(R.string.skip_body),
+                stringResource(R.string.medicines_skip_body),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -328,11 +332,11 @@ private fun SkipSheet(dose: Dose, actions: MedicinesActions) {
                     }
                 }
             }
-            PrimaryButton(stringResource(R.string.skip_confirm), {
+            PrimaryButton(stringResource(R.string.medicines_skip_confirm), {
                 actions.onConfirmSkip(dose.id, reason)
             }, Modifier.fillMaxWidth())
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                QuietButton(stringResource(R.string.cancel), actions.onCancelSkip)
+                QuietButton(stringResource(R.string.medicines_cancel), actions.onCancelSkip)
             }
         }
     }

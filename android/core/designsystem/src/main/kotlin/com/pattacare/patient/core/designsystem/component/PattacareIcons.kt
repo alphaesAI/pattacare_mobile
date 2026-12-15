@@ -25,4 +25,10 @@ object PattacareIcons {
     val Moon = R.drawable.ic_moon
     val Clock = R.drawable.ic_clock
     val Cloud = R.drawable.ic_cloud
+    val Drop = R.drawable.ic_drop
+    val Pulse = R.drawable.ic_pulse
+    val Scale = R.drawable.ic_scale
+    val Next = R.drawable.ic_next
+    val Plus = R.drawable.ic_plus
+    val List = R.drawable.ic_list
 }

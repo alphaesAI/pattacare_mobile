@@ -148,6 +148,7 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **Why** | These are medical decisions. Until a doctor confirms them, the app gives no medical advice. |
 | **Draft ranges** | Systolic 90 to 139 mmHg · Diastolic 60 to 89 mmHg · Oxygen 95% or more · Pulse 60 to 100 beats/min · Weight: never marked |
 | **Draft message** | "This is outside the usual range. If you feel unwell, call the hospital." Changed on 15 December 2026: the first draft said "Your care team will see it", but nobody is alerted to a reading while A11 is on hold. |
+| **Also on the Readings screen** | "Nobody is alerted when you save a reading. If you feel unwell, call the hospital." Added on 15 December 2026 (step A3). A doctor checks this line too. |
 | **What changes** | Nothing on the server. The confirmed values go into the backend. |
 | **Risk** | Medium if wrong: too wide misses real problems, too narrow worries patients for nothing |
 | **How to undo** | Change the values |

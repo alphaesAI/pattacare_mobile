@@ -20,11 +20,13 @@ from .model import (
     DELETED_READING_ID_SYSTEM,
     LOINC,
     OUT_OF_RANGE_MESSAGE,
+    PULSE_PART,
     READING_ID_SYSTEM,
     NewReading,
     Reading,
     ReadingType,
     Source,
+    link_pulses,
     observations,
     problem,
     reading_from,
@@ -97,7 +99,7 @@ class ReadingService:
         refused = self._time_problem(reading, now) or problem(reading)
         if refused:
             return SaveResult(reading.client_id, SaveStatus.REFUSED, message=refused)
-        main, created = None, False
+        main, created, unusual = None, False, False
         for resource in observations(reading, patient_id, now):
             key = resource["identifier"][0]["value"]
             saved, new = await self._medplum.create(
@@ -105,12 +107,15 @@ class ReadingService:
             )
             if main is None:
                 main, created = saved, new
+            # The pulse counts too: 120/80 with a pulse of 130 also gets the message.
+            part = reading_from(saved)
+            unusual = unusual or (part is not None and part.out_of_range)
         shown = reading_from(main) if main else None
         return SaveResult(
             reading.client_id,
             SaveStatus.SAVED if created else SaveStatus.ALREADY_SAVED,
             shown,
-            OUT_OF_RANGE_MESSAGE if shown and shown.out_of_range else None,
+            OUT_OF_RANGE_MESSAGE if unusual else None,
         )
 
     def _time_problem(self, reading: NewReading, now: datetime) -> str | None:
@@ -147,14 +152,21 @@ class ReadingService:
             and (reading := reading_from(observation)) is not None
             and (kind is None or reading.type is kind)
         ]
-        return sorted(readings, key=lambda r: r.measured_at, reverse=True)
+        return sorted(link_pulses(readings), key=lambda r: r.measured_at, reverse=True)
+
+    def delete_until(self, reading: Reading) -> datetime | None:
+        """The last moment the patient may delete this reading, or None if they never may."""
+        if reading.source is not Source.MANUAL or reading.recorded_at is None:
+            return None
+        return reading.recorded_at + self._delete_window
 
     def can_delete(self, reading: Reading) -> bool:
-        return (
-            reading.source is Source.MANUAL
-            and reading.recorded_at is not None
-            and self._now() - reading.recorded_at <= self._delete_window
-        )
+        until = self.delete_until(reading)
+        return until is not None and self._now() <= until
+
+    @property
+    def manual_max_age_days(self) -> int:
+        return self._max_age[Source.MANUAL].days
 
     # ------------------------------------------------------------ delete
 
@@ -186,7 +198,7 @@ class ReadingService:
                 "Observation",
                 [
                     ("subject", f"Patient/{patient_id}"),
-                    ("identifier", f"{READING_ID_SYSTEM}|{key}#pulse"),
+                    ("identifier", f"{READING_ID_SYSTEM}|{key}{PULSE_PART}"),
                 ],
             )
             for extra in pulse.matches:

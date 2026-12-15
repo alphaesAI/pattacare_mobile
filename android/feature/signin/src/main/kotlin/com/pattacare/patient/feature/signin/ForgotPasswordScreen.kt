@@ -26,23 +26,23 @@ internal fun ForgotPasswordScreen(hospitalPhone: String?, onBack: () -> Unit, on
     val context = LocalContext.current
     FormPage(
         onBack = onBack,
-        title = stringResource(R.string.forgot_password),
+        title = stringResource(R.string.signin_forgot_password),
         bottom = {
             if (!hospitalPhone.isNullOrBlank()) {
-                PrimaryButton(stringResource(R.string.call_hospital), {
+                PrimaryButton(stringResource(R.string.signin_call_hospital), {
                     context.dial(hospitalPhone)
                 }, icon = PattacareIcons.Phone)
             }
-            QuietButton(stringResource(R.string.have_new_code), onHaveCode)
+            QuietButton(stringResource(R.string.signin_have_new_code), onHaveCode)
         },
     ) {
         FormCard {
-            NumberedStep(1, stringResource(R.string.forgot_step_1))
-            NumberedStep(2, stringResource(R.string.forgot_step_2))
-            NumberedStep(3, stringResource(R.string.forgot_step_3))
+            NumberedStep(1, stringResource(R.string.signin_forgot_step_1))
+            NumberedStep(2, stringResource(R.string.signin_forgot_step_2))
+            NumberedStep(3, stringResource(R.string.signin_forgot_step_3))
         }
         Text(
-            stringResource(R.string.forgot_note),
+            stringResource(R.string.signin_forgot_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

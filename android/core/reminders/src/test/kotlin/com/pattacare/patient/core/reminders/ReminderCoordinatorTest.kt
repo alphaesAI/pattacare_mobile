@@ -5,15 +5,24 @@ import android.app.AlarmManager
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import com.pattacare.patient.core.data.readings.ReadingsSnapshot
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Patient
+import com.pattacare.patient.core.model.Reading
+import com.pattacare.patient.core.model.ReadingSource
+import com.pattacare.patient.core.model.ReadingType
+import com.pattacare.patient.core.model.ReadingValues
+import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SessionState
 import com.pattacare.patient.core.model.SignInResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.plus
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -32,6 +41,7 @@ class ReminderCoordinatorTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
     private val clock = TestClock(Instant.parse("2026-12-13T12:00:00+05:30"))
     private val repository = FakeMedicineRepository(snapshot(medicine("mr-1", "Amoxicillin 500 mg", "13:00")), clock)
+    private val readings = FakeReadingRepository()
     private val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
 
     private class FakeSession(initial: SessionState) : SessionRepository {
@@ -57,6 +67,21 @@ class ReminderCoordinatorTest {
         override suspend fun refreshPatient() = Unit
     }
 
+    private val waitingReading =
+        Reading(
+            "c1",
+            ReadingType.WEIGHT,
+            ReadingValues(70.0),
+            clock.now,
+            ReadingSource.MANUAL,
+            outOfRange = false,
+            deleteUntil = null,
+            sending = Sending.WAITING,
+        )
+
+    private fun sendingReadings() =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWork("send_readings").get().map { it.state }
+
     @Before
     fun setUp() {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
@@ -71,6 +96,7 @@ class ReminderCoordinatorTest {
             ReminderCoordinator(
                 session,
                 repository,
+                readings,
                 Reminders(context, repository, clock),
                 BackgroundWork(context),
                 backgroundScope.plus(UnconfinedTestDispatcher(testScheduler)),
@@ -79,11 +105,18 @@ class ReminderCoordinatorTest {
 
         // While the app is still reading the saved sign-in, nothing is cleared.
         assertFalse(repository.cleared)
+        assertFalse(readings.cleared)
 
         session.state.value = SessionState.SignedIn
         assertNotNull(alarms.peekNextScheduledAlarm())
 
+        assertTrue(sendingReadings().isEmpty())
+        readings.snapshot.value = ReadingsSnapshot(listOf(waitingReading))
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), sendingReadings())
+
         session.signOut()
+        assertEquals(listOf(WorkInfo.State.CANCELLED), sendingReadings())
+        assertTrue(readings.cleared)
         assertTrue(repository.cleared)
         assertNull(alarms.peekNextScheduledAlarm())
     }

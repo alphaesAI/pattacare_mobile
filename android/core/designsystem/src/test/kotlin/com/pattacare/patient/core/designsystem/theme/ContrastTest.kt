@@ -56,6 +56,15 @@ class ContrastTest {
     }
 
     @Test
+    fun `status colours are readable`() {
+        for (extra in listOf(LightExtra, DarkExtra)) {
+            assertTrue(contrast(extra.success, extra.successContainer) >= 4.5)
+            assertTrue(contrast(extra.warning, extra.warningContainer) >= 4.5)
+            assertTrue(contrast(extra.info, extra.infoContainer) >= 4.5)
+        }
+    }
+
+    @Test
     fun `the brand teal is readable on white`() {
         assertTrue(contrast(PattacareTeal, Paper) >= 4.5)
     }

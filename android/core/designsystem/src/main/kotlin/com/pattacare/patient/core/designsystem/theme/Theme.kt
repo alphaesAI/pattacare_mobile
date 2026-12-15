@@ -82,10 +82,32 @@ val DarkColors: ColorScheme =
 data class ExtraColors(
     val success: androidx.compose.ui.graphics.Color,
     val successContainer: androidx.compose.ui.graphics.Color,
+    /** Something to notice, but not a mistake: amber. */
+    val warning: androidx.compose.ui.graphics.Color,
+    val warningContainer: androidx.compose.ui.graphics.Color,
+    /** Waiting to be sent: blue. */
+    val info: androidx.compose.ui.graphics.Color,
+    val infoContainer: androidx.compose.ui.graphics.Color,
 )
 
-private val LightExtra = ExtraColors(success = Success, successContainer = SuccessLight)
-private val DarkExtra = ExtraColors(success = SuccessDark, successContainer = SuccessDeep)
+internal val LightExtra =
+    ExtraColors(
+        success = Success,
+        successContainer = SuccessLight,
+        warning = Color(0xFF8A5300),
+        warningContainer = Color(0xFFFFF0D6),
+        info = Color(0xFF2457A6),
+        infoContainer = Color(0xFFE4ECFB),
+    )
+internal val DarkExtra =
+    ExtraColors(
+        success = SuccessDark,
+        successContainer = SuccessDeep,
+        warning = Color(0xFFF2C46D),
+        warningContainer = Color(0xFF3D2E12),
+        info = Color(0xFFC9DAFF),
+        infoContainer = Color(0xFF1D3A6B),
+    )
 
 val LocalExtraColors = androidx.compose.runtime.staticCompositionLocalOf { LightExtra }
 

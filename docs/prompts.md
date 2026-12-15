@@ -718,3 +718,27 @@ ok change the message, keep the ranges as draft
 ```text
 ok commit it and push with same PAT
 ```
+
+### 113. 19:46
+
+```text
+ok make the Readings screen designs, save on phone and send later
+```
+
+### 114. 19:51
+
+```text
+ok proceed
+```
+
+### 115. 20:12
+
+```text
+ok go ahead with the phone test as [patient name removed]
+```
+
+### 116. 20:26
+
+```text
+ok commit it and push with same PAT
+```

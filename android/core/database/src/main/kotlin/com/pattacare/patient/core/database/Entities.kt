@@ -50,3 +50,64 @@ data class PendingAnswerEntity(
     val state: String,
     val problem: String?,
 )
+
+/**
+ * A reading the backend has saved. `type` and `source` are the names of the app's enums. A pulse
+ * taken with a blood pressure or oxygen reading is kept in that reading's row.
+ */
+@Entity(tableName = "readings")
+data class ReadingEntity(
+    @PrimaryKey val id: String,
+    val type: String,
+    val main: Double,
+    val bottom: Double?,
+    val pulse: Double?,
+    @ColumnInfo(name = "measured_at_ms") val measuredAtMs: Long,
+    val source: String,
+    @ColumnInfo(name = "out_of_range") val outOfRange: Boolean,
+    @ColumnInfo(name = "delete_until_ms") val deleteUntilMs: Long?,
+)
+
+/**
+ * A reading typed on this phone and not yet saved by the backend. `state` is WAITING (to be sent)
+ * or REFUSED (the backend said no; `problem` holds its plain message). The ID is sent along, so
+ * sending twice saves once.
+ */
+@Entity(tableName = "pending_readings")
+data class PendingReadingEntity(
+    @PrimaryKey @ColumnInfo(name = "client_id") val clientId: String,
+    val type: String,
+    val main: Double,
+    val bottom: Double?,
+    val pulse: Double?,
+    @ColumnInfo(name = "measured_at_ms") val measuredAtMs: Long,
+    @ColumnInfo(name = "saved_at_ms") val savedAtMs: Long,
+    @ColumnInfo(name = "out_of_range") val outOfRange: Boolean,
+    val state: String,
+    val problem: String?,
+)
+
+/** The backend's limits and usual range for one number. `measure` is the name of the app's enum. */
+@Entity(tableName = "reading_limits")
+data class ReadingLimitEntity(
+    @PrimaryKey val measure: String,
+    val lowest: Double,
+    val highest: Double,
+    @ColumnInfo(name = "usual_low") val usualLow: Double?,
+    @ColumnInfo(name = "usual_high") val usualHigh: Double?,
+)
+
+/** One row only: the rest of the backend's reading rules. */
+@Entity(tableName = "reading_rules")
+data class ReadingRulesEntity(
+    @PrimaryKey val id: Int = 0,
+    @ColumnInfo(name = "out_of_range_message") val outOfRangeMessage: String,
+    @ColumnInfo(name = "max_age_days") val maxAgeDays: Int,
+)
+
+/** One row only: when the readings were last fetched. No row: never. */
+@Entity(tableName = "reading_refresh")
+data class ReadingRefreshEntity(
+    @PrimaryKey val id: Int = 0,
+    @ColumnInfo(name = "refreshed_at_ms") val refreshedAtMs: Long,
+)

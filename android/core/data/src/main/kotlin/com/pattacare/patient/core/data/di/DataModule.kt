@@ -9,6 +9,8 @@ import com.pattacare.patient.core.data.DefaultServerRepository
 import com.pattacare.patient.core.data.ServerRepository
 import com.pattacare.patient.core.data.medicines.DefaultMedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
+import com.pattacare.patient.core.data.readings.DefaultReadingRepository
+import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
 import com.pattacare.patient.core.data.session.DefaultSessionRepository
 import com.pattacare.patient.core.data.session.EncryptedSessionStore
@@ -43,6 +45,9 @@ interface DataModule {
 
     @Binds
     fun medicineRepository(repository: DefaultMedicineRepository): MedicineRepository
+
+    @Binds
+    fun readingRepository(repository: DefaultReadingRepository): ReadingRepository
 
     @Binds
     fun sessionStore(store: EncryptedSessionStore): SessionStore

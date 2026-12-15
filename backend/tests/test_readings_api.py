@@ -114,6 +114,13 @@ def test_a_high_reading_gets_the_calm_message(api: TestClient) -> None:
     )
 
 
+def test_an_unusual_pulse_with_a_usual_blood_pressure_gets_the_message(api: TestClient) -> None:
+    (result,) = save(api, bp(pulse=130))
+
+    assert result["reading"]["out_of_range"] is False
+    assert result["message"] is not None
+
+
 def test_sending_the_same_reading_twice_saves_one_record(
     api: TestClient, fake: FakeMedplum
 ) -> None:
@@ -225,6 +232,46 @@ def test_list_by_type_and_days(api: TestClient) -> None:
     assert api.get("/v1/readings", params={"days": 0}).status_code == 422
 
 
+def test_a_pulse_says_which_reading_it_was_taken_with(api: TestClient) -> None:
+    (result,) = save(api, bp(pulse=66))
+    save(api, reading("pulse", "typed-0002", timedelta(hours=1), "manual", bpm=70))
+
+    pulses = {r["values"]["bpm"]: r["measured_with"] for r in listed(api) if r["type"] == "pulse"}
+
+    assert pulses == {66: result["reading"]["id"], 70: None}
+    assert listed(api, type="pulse")[0]["measured_with"] is None
+
+
+def test_delete_until_is_ten_minutes_after_saving(
+    api: TestClient, fake: FakeMedplum, patient_id: str
+) -> None:
+    fake.add_clinic_reading(patient_id, "29463-7", 69, "kg", "2026-12-10T09:00:00+00:00")
+    save(api, bp(ago=timedelta(hours=2)))
+
+    typed, clinic = listed(api)
+
+    assert datetime.fromisoformat(typed["delete_until"]) == NOW + timedelta(minutes=10)
+    assert clinic["delete_until"] is None
+
+
+def test_the_rules_for_the_phone(api: TestClient) -> None:
+    rules = api.get("/v1/readings/rules").json()
+
+    assert set(rules["measures"]) == {"systolic", "diastolic", "spo2", "bpm", "kg"}
+    assert rules["measures"]["spo2"] == {
+        "lowest": 50,
+        "highest": 100,
+        "usual_low": 95,
+        "usual_high": None,
+        "decimals": 0,
+    }
+    assert rules["measures"]["kg"]["usual_low"] is None
+    assert rules["measures"]["kg"]["decimals"] == 1
+    assert rules["manual_max_age_days"] == 7
+    (high,) = save(api, bp(systolic=182))
+    assert rules["out_of_range_message"] == high["message"]
+
+
 def test_another_patients_readings_are_never_shown(api: TestClient, fake: FakeMedplum) -> None:
     other = fake.add_patient("MEENA-002", given="Meena")
     fake.add_clinic_reading(other, "29463-7", 55, "kg", "2026-12-12T09:00:00+00:00")
@@ -294,6 +341,7 @@ def test_readings_need_a_sign_in(api: TestClient) -> None:
     del api.headers["Authorization"]
 
     assert api.get("/v1/readings").status_code == 401
+    assert api.get("/v1/readings/rules").status_code == 401
     assert api.post("/v1/readings", json={"readings": [bp()]}).status_code == 401
 
 
