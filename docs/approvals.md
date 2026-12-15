@@ -20,7 +20,7 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | A6 | B4 Medicines | Test prescriptions for test patients | Approved; waiting (see A6) |
 | A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Approved; on hold |
 | A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Approved; on hold |
-| A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Approved |
+| A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Done (15 Dec 2026) |
 | A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Approved |
 | A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Approved; on hold |
 | A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Approved; on hold |
@@ -90,7 +90,7 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **Risk** | Low. Still limited to the patient's own records. A patient cannot change prescriptions. |
 | **How to undo** | Remove the resource types from the AccessPolicy |
 | **Status** | Done (15 Dec 2026) |
-| **Result** | Dose answers can be created and changed, but **not deleted**: "undo" marks a dose as entered in error, so nothing is lost. Tried first on a practice copy (18 checks), then on the server (16 checks), all passed. Details in [the step file](steps/b4-on-the-real-medplum.md). |
+| **Result** | Dose answers can be created and changed, but **not deleted**: "undo" marks a dose as entered in error, so nothing is lost. Tried first on a practice copy (18 checks), then on the server (16 checks), all passed. Made stricter the same day: a patient can change only the dose answers they recorded themselves, not the hospital's. Details in [the step file](steps/b4-on-the-real-medplum.md). |
 
 ### A6. Test prescriptions for test patients
 
@@ -137,7 +137,8 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **What changes on the server** | The AccessPolicy from A3 gets the Observation type, limited to the vital-signs category |
 | **Risk** | Low. Limited to the patient's own vital signs, so patients do not see other hospital records about them, such as risk scores. Patients will see vital signs taken at the hospital. |
 | **How to undo** | Remove the Observation type from the AccessPolicy |
-| **Status** | Approved |
+| **Status** | Done (15 Dec 2026) |
+| **Result** | Patients read all their own vital signs, including the hospital's, but create and change **only those they recorded themselves**. Nothing can be deleted. Tried first on a practice copy, then on the server (29 checks), all passed. Details in [the step file](steps/b5-on-the-real-medplum.md). |
 
 ### A10. A doctor confirms the high/low ranges and the message
 

@@ -36,7 +36,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [B1](steps/b1-backend-skeleton.md) | Backend skeleton with a health check | Done |
 | [B3](steps/b3-patient-sign-in.md) | Patient sign-in, tested against the stand-in Medplum | Done; on the real Medplum since 15 December 2026 |
 | [B4](steps/b4-medicines.md) | Medicines: prescriptions, today's doses, taken or skipped, undo | Done against the stand-in; access on the real Medplum since 15 December 2026 (A5); test prescriptions wait for A6 |
-| [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; real use waits for approval |
+| [B5](steps/b5-device-readings.md) | Device readings: blood pressure, oxygen with pulse, weight | Done against the stand-in; access on the real Medplum since 15 December 2026 (A9) |
 | [B6](steps/b6-daily-checkin.md) | Daily check-in with A2UI cards | Done against stand-ins; real use waits for approval |
 | [A0](steps/a0-android-setup.md) | Android project setup: modules, theme, bottom bar, security settings, checks | Done |
 | [A1](steps/a1-sign-in.md) | Sign-in screens: set up, sign in, stay signed in, sign out | Done against the stand-in |
@@ -44,6 +44,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A2](steps/a2-medicines.md) | Medicines screen and reminders, working offline | Done against the stand-in; tested on a real phone |
 | [B3, part 2](steps/b3-on-the-real-medplum.md) | Sign-in on the real Medplum server (approvals A1 to A4, A17 part 2) | Done; tested on a real phone |
 | [B4, part 2](steps/b4-on-the-real-medplum.md) | Medicines access on the real Medplum server (approval A5) | A5 done; A6 waiting |
+| [B5, part 2](steps/b5-on-the-real-medplum.md) | Readings access on the real Medplum server (approval A9), and a fix to the A5 rule | Done; the app screen comes next |
 
 ## Rules for these documents
 

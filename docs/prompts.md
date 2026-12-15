@@ -676,3 +676,33 @@ ok go ahead with A5 on the server
 ```text
 write the A5 docs, commit and push with same PAT
 ```
+
+### 106. 08:30
+
+```text
+check CI
+```
+
+### 107. 19:32
+
+```text
+super now waht was pending list it out all and what the next step explain me dont implement until i say ok
+```
+
+### 108. 19:35
+
+```text
+ok go ahead with the A9 read-only check and practice
+```
+
+### 109. 19:42
+
+```text
+ok go ahead with A9 and the A5 fix on the server
+```
+
+### 110. 19:44
+
+```text
+ok write the A9 docs, commit and push with same PAT
+```

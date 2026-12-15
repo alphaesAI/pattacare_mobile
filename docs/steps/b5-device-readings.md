@@ -2,7 +2,7 @@
 
 - **Date:** 13 December 2026
 - **Commit:** `feat(backend): add device readings` (see the git history)
-- **Status:** Built and tested against the stand-in Medplum. Real use waits for management's approval: items A9 to A11 in [approvals.md](../approvals.md).
+- **Status:** Built and tested against the stand-in Medplum. A9 is done on the real Medplum (15 December 2026); see [B5, part 2](b5-on-the-real-medplum.md). A10 and A11 are in [approvals.md](../approvals.md).
 - **Design:** [decision 0005](../decisions/0005-first-devices-and-how-readings-arrive.md). **Research:** [devices](../research/devices.md)
 
 ## Why
