@@ -46,7 +46,7 @@ All need `Authorization: Bearer <access token>` and use the patient's own token 
 | `GET /v1/readings?type=&days=30` | Readings, newest first, including ones taken at the hospital (`source: clinic`) |
 | `DELETE /v1/readings/{id}` | Delete a wrong typed reading within 10 minutes |
 
-Readings are FHIR vital-sign `Observation`s with LOINC codes. Impossible values are refused. Values outside the usual range are saved, marked high or low, and answered with "This is outside the usual range. Your care team will see it." The high/low ranges are a draft until a doctor confirms them.
+Readings are FHIR vital-sign `Observation`s with LOINC codes. Impossible values are refused. Values outside the usual range are saved, marked high or low, and answered with "This is outside the usual range. If you feel unwell, call the hospital." The high/low ranges are a draft until a doctor confirms them.
 
 ## Check-in endpoints
 

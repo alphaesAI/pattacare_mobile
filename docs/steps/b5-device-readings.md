@@ -14,7 +14,7 @@ Device readings are one of the app's three features. Patients at home measure bl
 | Question | Decision |
 | --- | --- |
 | Out-of-range readings | Saved and marked high or low using standard ranges. A doctor must confirm the ranges (approval A10). |
-| What the patient sees | "This is outside the usual range. Your care team will see it." No medical advice until a doctor approves the wording. |
+| What the patient sees | "This is outside the usual range. If you feel unwell, call the hospital." This is a draft until a doctor approves the wording. (Until 15 December 2026 it said "Your care team will see it", but nobody is alerted to a reading while A11 is on hold.) |
 | How old a typed reading may be | Up to 7 days. Health Connect readings: up to 30 days. |
 | Wrong entry | Delete a typed reading within 10 minutes. It is marked `entered-in-error`, not removed. |
 

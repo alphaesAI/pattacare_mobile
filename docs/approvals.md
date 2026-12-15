@@ -21,7 +21,7 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | A7 | B4 Medicines | A "Prescribe" screen for doctors in the main PattaCare web app | Approved; on hold |
 | A8 | B4 Medicines | No WhatsApp medicine reminders for patients who use the app | Approved; on hold |
 | A9 | B5 Readings | The access rule lets patients save and read their own vital-sign readings only | Done (15 Dec 2026) |
-| A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Approved |
+| A10 | B5 Readings | A doctor confirms the high/low ranges and the message the patient sees | Approved; waiting for a doctor |
 | A11 | B5 Readings | Alerts for very high or low readings, and "patient reported" on the dashboard | Approved; on hold |
 | A12 | B6 Check-in | A check-in API in the main PattaCare backend for the mobile backend | Approved; on hold |
 | A13 | B6 Check-in | No WhatsApp check-in link for patients who use the app | Approved; on hold |
@@ -147,11 +147,11 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **What** | A doctor checks the draft ranges used to mark a reading high or low, and the message the patient sees for one |
 | **Why** | These are medical decisions. Until a doctor confirms them, the app gives no medical advice. |
 | **Draft ranges** | Systolic 90 to 139 mmHg · Diastolic 60 to 89 mmHg · Oxygen 95% or more · Pulse 60 to 100 beats/min · Weight: never marked |
-| **Draft message** | "This is outside the usual range. Your care team will see it." |
+| **Draft message** | "This is outside the usual range. If you feel unwell, call the hospital." Changed on 15 December 2026: the first draft said "Your care team will see it", but nobody is alerted to a reading while A11 is on hold. |
 | **What changes** | Nothing on the server. The confirmed values go into the backend. |
 | **Risk** | Medium if wrong: too wide misses real problems, too narrow worries patients for nothing |
 | **How to undo** | Change the values |
-| **Status** | Approved |
+| **Status** | Approved by management; a doctor has not confirmed the ranges and the message yet, so both stay a draft |
 
 ### A11. Alerts and "patient reported" on the dashboard
 

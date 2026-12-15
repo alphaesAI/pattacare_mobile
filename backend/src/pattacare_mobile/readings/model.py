@@ -4,8 +4,9 @@ Codes are LOINC, as in the FHIR vital-signs profile and in the main PattaCare te
 are UCUM. Blood pressure is one Observation with systolic and diastolic components. A pulse
 measured with blood pressure or oxygen is saved as its own heart-rate Observation.
 
-The high/low ranges below are a **draft** using common adult reference ranges. A doctor must
-confirm them before real use (approval A10 in docs/approvals.md).
+The high/low ranges and the out-of-range message below are a **draft**. The ranges are common
+adult reference ranges. A doctor must confirm both before real use (approval A10 in
+docs/approvals.md).
 """
 
 import re
@@ -26,7 +27,8 @@ VITAL_SIGNS = {
     "coding": [{"system": CATEGORY_SYSTEM, "code": "vital-signs", "display": "Vital Signs"}]
 }
 CLIENT_ID = re.compile(r"^[A-Za-z0-9\-._:]{8,100}$")
-OUT_OF_RANGE_MESSAGE = "This is outside the usual range. Your care team will see it."
+# It must not say that the care team will see the reading: nobody is alerted yet (approval A11).
+OUT_OF_RANGE_MESSAGE = "This is outside the usual range. If you feel unwell, call the hospital."
 
 
 class ReadingType(StrEnum):

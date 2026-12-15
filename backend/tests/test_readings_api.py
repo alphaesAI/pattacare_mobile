@@ -9,7 +9,6 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pattacare_mobile.main import create_app
-from pattacare_mobile.readings.model import OUT_OF_RANGE_MESSAGE
 from tests.conftest import configured_settings
 from tests.fake_medplum import FakeMedplum
 
@@ -110,7 +109,9 @@ def test_a_high_reading_gets_the_calm_message(api: TestClient) -> None:
 
     assert result["status"] == "saved"
     assert result["reading"]["out_of_range"] is True
-    assert result["message"] == OUT_OF_RANGE_MESSAGE
+    assert result["message"] == (
+        "This is outside the usual range. If you feel unwell, call the hospital."
+    )
 
 
 def test_sending_the_same_reading_twice_saves_one_record(
