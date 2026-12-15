@@ -48,6 +48,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A3](steps/a3-readings.md) | Readings screen: add a reading, also without internet, see all readings, delete a wrong one | Done; tested on a real phone with the real Medplum |
 | [A4](steps/a4-checkin.md) | Check-in screens, part 1: the question cards, the medicine checklist and sending | Done; tested on a real phone with made-up questions; real use waits for A12 |
 | [A5](steps/a5-today.md) | Today tab: the dose due now, today's check-in and the latest readings | Done; tested on a real phone with made-up medicines and questions |
+| [A6](steps/a6-unreadable-replies.md) | The app stays open when it gets a reply it cannot read | Done; tested on a real phone |
 
 ## Rules for these documents
 

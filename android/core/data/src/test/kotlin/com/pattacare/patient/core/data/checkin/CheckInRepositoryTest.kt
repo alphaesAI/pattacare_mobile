@@ -35,7 +35,7 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CheckInRepositoryTest {
-    private class MemoryDao : CheckInDao {
+    class MemoryDao : CheckInDao {
         val row = MutableStateFlow<CheckInEntity?>(null)
 
         override fun saved() = row

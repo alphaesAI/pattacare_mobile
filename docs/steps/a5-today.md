@@ -73,10 +73,9 @@ Not tried on the phone: saving a new reading from this tab, and midnight. Both a
 - **A blood pressure of 165/95 broke into "165/9" and "5"** on a small phone, and "mmHg" into single letters. Now checked by tests with real letter widths.
 - **Fast taps sent the same answer twice** (found on the phone). Fixed as described above.
 - **"1 of 8 answered" did not match "Question 2 of 9"** in the check-in, which also counts the medicine list (found on the phone). Today now says "1 answer saved".
-- **The app closes when the backend sends a reply it cannot read** (found on the phone, because the stand-in sent a wrong one). The real backend does not send such a reply, and the fault is older than this step. Not fixed yet.
+- **The app closes when the backend sends a reply it cannot read** (found on the phone, because the stand-in sent a wrong one). The real backend does not send such a reply, and the fault is older than this step. Fixed in [A6](a6-unreadable-replies.md).
 
 ## Not done yet
 
-- The app must not close because of a reply it cannot read.
 - The daily check-in reminder.
 - Test medicines on the real server (approval A6) and the real check-in (approval A12).

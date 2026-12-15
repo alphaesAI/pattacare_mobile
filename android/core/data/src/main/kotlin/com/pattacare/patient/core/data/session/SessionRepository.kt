@@ -11,6 +11,7 @@ import com.pattacare.patient.core.network.LoginRequest
 import com.pattacare.patient.core.network.PattacareApi
 import com.pattacare.patient.core.network.RefreshRequest
 import com.pattacare.patient.core.network.TokenResponse
+import com.pattacare.patient.core.network.UnreadableReplyException
 import com.pattacare.patient.core.network.apiError
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -113,6 +114,8 @@ constructor(
                 call()
             } catch (e: CancellationException) {
                 throw e
+            } catch (_: UnreadableReplyException) {
+                return SignInResult.Failure(SignInProblem.ServiceProblem)
             } catch (_: IOException) {
                 return SignInResult.Failure(SignInProblem.NoInternet)
             }
@@ -174,7 +177,7 @@ constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: IOException) {
-                // No internet: keep the session; the call fails and can be tried again.
+                // No internet, or a reply that cannot be read: keep the session; the call fails and can be tried again.
                 return@withLock null
             }
         val tokens = response.body()

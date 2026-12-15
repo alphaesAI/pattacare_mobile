@@ -24,6 +24,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import retrofit2.Response
 import java.util.concurrent.TimeUnit
 
 class SessionRepositoryTest {
@@ -33,7 +34,7 @@ class SessionRepositoryTest {
 
     private val api =
         object : PattacareApi {
-            override suspend fun health() = HealthResponse("ok", "0.1.0")
+            override suspend fun health() = Response.success(HealthResponse("ok", "0.1.0"))
 
             override suspend fun me() = MeResponse("p1", "Test Patient", "TEST-0001")
         }

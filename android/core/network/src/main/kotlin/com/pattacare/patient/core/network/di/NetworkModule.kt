@@ -7,6 +7,7 @@ import com.pattacare.patient.core.network.CheckInApi
 import com.pattacare.patient.core.network.MedicinesApi
 import com.pattacare.patient.core.network.NetworkConfig
 import com.pattacare.patient.core.network.PattacareApi
+import com.pattacare.patient.core.network.ReadableReplies
 import com.pattacare.patient.core.network.ReadingsApi
 import com.pattacare.patient.core.network.TokenAuthenticator
 import dagger.Module
@@ -90,6 +91,6 @@ object NetworkModule {
         .Builder()
         .baseUrl(config.baseUrl)
         .client(client)
-        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .addConverterFactory(ReadableReplies(json.asConverterFactory("application/json".toMediaType())))
         .build()
 }

@@ -12,6 +12,7 @@ import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.network.ReadingsApi
 import com.pattacare.patient.core.network.SaveReadingResult
 import com.pattacare.patient.core.network.SaveReadingsRequest
+import com.pattacare.patient.core.network.UnreadableReplyException
 import com.pattacare.patient.core.network.apiError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -113,7 +114,7 @@ constructor(
     override suspend fun refresh(): RefreshResult {
         val signedIn = signOuts.get()
         try {
-            val rules = api.rules().body()?.toEntities()
+            val rules = fetchRules()
             if (rules != null && signOuts.get() == signedIn) dao.replaceRules(rules.first, rules.second)
             // Readings waiting on the phone go first, so the backend's list includes them.
             sendWaiting()
@@ -133,9 +134,18 @@ constructor(
                 if (done) return RefreshResult.DONE
             }
             return RefreshResult.DONE
+        } catch (_: UnreadableReplyException) {
+            return RefreshResult.SERVICE_PROBLEM
         } catch (_: IOException) {
             return RefreshResult.NO_INTERNET
         }
+    }
+
+    /** Null when the backend has a problem with them: the saved rules stay, and the readings go on. */
+    private suspend fun fetchRules() = try {
+        api.rules().body()?.toEntities()
+    } catch (_: UnreadableReplyException) {
+        null
     }
 
     override suspend fun save(type: ReadingType, values: ReadingValues, measuredAt: Instant): SaveResult {
@@ -213,10 +223,13 @@ constructor(
         if (signOuts.get() != signedIn) return SendOutcome.Later
         val result = response.body()?.results?.firstOrNull()
         if (response.isSuccessful) {
-            return when {
-                result == null -> SendOutcome.Later
-                result.status == "refused" -> refuse(pending, result.message)
-                else -> saved(pending, result)
+            return when (result?.status) {
+                "saved", "already_saved" -> saved(pending, result)
+
+                "refused" -> refuse(pending, result.message)
+
+                // No clear answer: kept on the phone. Sending it again is safe.
+                else -> SendOutcome.Later
             }
         }
         val error = response.apiError()

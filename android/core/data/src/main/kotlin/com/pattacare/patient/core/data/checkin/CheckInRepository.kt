@@ -10,6 +10,7 @@ import com.pattacare.patient.core.model.CheckInStep
 import com.pattacare.patient.core.network.CheckInApi
 import com.pattacare.patient.core.network.CheckInTodayResponse
 import com.pattacare.patient.core.network.SendCheckInRequest
+import com.pattacare.patient.core.network.UnreadableReplyException
 import com.pattacare.patient.core.network.apiError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -127,15 +128,20 @@ constructor(
     override suspend fun today(): CheckInToday {
         val signedIn = signOuts.get()
         // Not inside the lock: saving an answer never waits for the internet.
+        var unreadable = false
         val response =
             try {
                 withTimeoutOrNull(PATIENCE_MS) { api.today() }
+            } catch (_: UnreadableReplyException) {
+                unreadable = true
+                null
             } catch (_: IOException) {
                 null
             }
         return changes.withLock {
             when {
                 signOuts.get() != signedIn -> CheckInToday.NoInternet
+                unreadable -> savedToday() ?: CheckInToday.ServiceProblem(null)
                 response == null -> savedToday() ?: CheckInToday.NoInternet
                 else -> read(response)
             }

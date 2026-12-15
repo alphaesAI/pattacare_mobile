@@ -14,6 +14,7 @@ import com.pattacare.patient.core.network.AnswerRequest
 import com.pattacare.patient.core.network.DoseResponse
 import com.pattacare.patient.core.network.MedicineResponse
 import com.pattacare.patient.core.network.MedicinesApi
+import com.pattacare.patient.core.network.UnreadableReplyException
 import com.pattacare.patient.core.network.apiError
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -126,6 +127,8 @@ constructor(
             sendWaiting()
             medicines = api.medicines()
             today = api.today()
+        } catch (_: UnreadableReplyException) {
+            return RefreshResult.SERVICE_PROBLEM
         } catch (_: IOException) {
             return RefreshResult.NO_INTERNET
         }
@@ -135,6 +138,8 @@ constructor(
             return RefreshResult.SERVICE_PROBLEM
         }
         val zone = runCatching { ZoneId.of(list.timezone) }.getOrNull() ?: return RefreshResult.SERVICE_PROBLEM
+        // Which of the two is right is not known, and a medicine is never left out silently.
+        if (list.medicines.distinctBy { it.id }.size != list.medicines.size) return RefreshResult.SERVICE_PROBLEM
         val now = clock.instant()
         dao.replaceMedicines(
             list.medicines.mapIndexedNotNull { index, medicine -> medicine.toEntity(index) },
@@ -203,6 +208,8 @@ constructor(
             body.toAnswerEntity()?.let { dao.upsertAnswers(listOf(it)) }
             return SendOutcome.SENT
         }
+        // A success without a body: not known to be saved. Sending it again is safe.
+        if (response.isSuccessful) return SendOutcome.LATER
         val error = response.apiError()
         return when {
             // Recorded already, perhaps from another phone: the backend's answer counts.
@@ -247,6 +254,11 @@ constructor(
         val response =
             try {
                 api.undo(doseId)
+            } catch (_: UnreadableReplyException) {
+                // It may have worked: the hospital's list tells.
+                refreshTodayQuietly()
+                val stillThere = dao.answersNow().any { it.doseId == doseId }
+                return if (stillThere) UndoResult.NotAllowed(UNDO_PROBLEM) else UndoResult.Done
             } catch (_: IOException) {
                 return UndoResult.NoInternet
             }
@@ -269,6 +281,7 @@ constructor(
         const val HTTP_SERVER = 500
         const val GENERIC_REFUSAL = "This answer could not be saved."
         const val ALREADY_RECORDED = "This dose was already recorded."
+        const val UNDO_PROBLEM = "This did not work. Please try again later."
         const val UNDO_REFUSED = "This answer can no longer be changed."
     }
 }

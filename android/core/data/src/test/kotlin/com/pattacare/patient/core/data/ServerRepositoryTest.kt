@@ -6,12 +6,13 @@ import com.pattacare.patient.core.network.PattacareApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import retrofit2.Response
 import java.io.IOException
 
 class ServerRepositoryTest {
     private fun repository(answer: suspend () -> HealthResponse) = DefaultServerRepository(
         object : PattacareApi {
-            override suspend fun health() = answer()
+            override suspend fun health() = Response.success(answer())
 
             override suspend fun me() = throw UnsupportedOperationException()
         },
