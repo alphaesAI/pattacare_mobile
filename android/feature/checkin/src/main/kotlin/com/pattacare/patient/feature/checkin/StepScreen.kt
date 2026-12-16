@@ -54,6 +54,10 @@ internal fun StepScreen(state: CheckInUiState, actions: CheckInActions) {
     when (val step = state.step) {
         is CheckInStep.PainScale -> PainScreen(step, state, actions)
 
+        is CheckInStep.PainMap -> PainMapScreen(step, state, actions)
+
+        is CheckInStep.WoundPhoto -> WoundPhotoScreen(step, state, actions)
+
         is CheckInStep.YesNo -> YesNoScreen(step, state, actions)
 
         is CheckInStep.Choices ->
@@ -79,6 +83,8 @@ internal fun StepFrame(
     centered: Boolean = true,
     needed: String = stringResource(R.string.checkin_choose_first),
     onNext: () -> Unit = { actions.onNext(null) },
+    nextText: String? = null,
+    above: @Composable ColumnScope.() -> Unit = {},
     below: @Composable ColumnScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -95,6 +101,7 @@ internal fun StepFrame(
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
+                above()
                 StepTitle(title)
                 if (hint != null) {
                     Text(
@@ -115,7 +122,7 @@ internal fun StepFrame(
         BottomButtons {
             if (state.answerNeeded) ProblemText(needed)
             PrimaryButton(
-                stringResource(if (page.change) R.string.checkin_save_change else R.string.checkin_next),
+                nextText ?: stringResource(if (page.change) R.string.checkin_save_change else R.string.checkin_next),
                 onNext,
             )
             below()

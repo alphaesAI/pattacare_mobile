@@ -47,6 +47,10 @@ class CheckInRepositoryTest {
         override suspend fun clear() {
             row.value = null
         }
+
+        override suspend fun photoNoLongerWaits() {
+            row.value = row.value?.let { if (it.done) it.copy(photoWaiting = false, submissionId = "") else it }
+        }
     }
 
     private class FakeApi : CheckInApi {
@@ -94,14 +98,15 @@ class CheckInRepositoryTest {
 
     private val api = FakeApi()
     private val dao = MemoryDao()
+    private val photo = MemoryPhotoFile()
     private val clock = TestClock()
 
     /** A new one is the same as the app started again: only the database stays. */
     private fun repository() = DefaultCheckInRepository(
         api,
         dao,
-        DefaultMedicineRepository(FakeMedicinesApi(), MemoryMedicineDao(), clock),
-        clock,
+        photo,
+        HospitalDay(DefaultMedicineRepository(FakeMedicinesApi(), MemoryMedicineDao(), clock), clock),
     )
 
     private val repository = repository()
@@ -253,16 +258,20 @@ class CheckInRepositoryTest {
     fun `changed questions keep the answers that still fit, as a new submission`() = runTest {
         val form = answered().form
         repository.answer(form.questions[1], CheckInAnswer.YesNo(true))
+        repository.answer(form.questions[2], CheckInAnswer.YesNo(true))
         val before = dao.row.value!!
         api.sendError = 409 to "questions_changed"
         assertEquals(SendCheckInResult.QuestionsChanged, repository.send())
 
-        // Pain is now asked as yes or no; the second question is the same.
-        val card = EXAMPLE.replaceFirst("\"component\": \"PainScale\"", "\"component\": \"YesNo\"")
+        // The second question is now a number from 0 to 10, and the third is another question.
+        val card =
+            EXAMPLE
+                .replaceFirst("\"component\": \"YesNo\"", "\"component\": \"PainScale\"")
+                .replace("FEVER", "CHILLS")
         api.today = ready("c2", card)
         val checkIn = repository.load()
 
-        assertEquals(mapOf("PAIN_WORSENING" to CheckInAnswer.YesNo(true)), checkIn.answers)
+        assertEquals(mapOf("PAIN_LEVEL" to CheckInAnswer.Pain(4)), checkIn.answers)
         assertEquals("c2", dao.row.value?.checkInId)
         assertNotEquals(before.submissionId, dao.row.value?.submissionId)
     }
@@ -292,6 +301,104 @@ class CheckInRepositoryTest {
 
         assertEquals(CheckInToday.NoInternet, loading.await())
         assertNull(dao.row.value)
+    }
+
+    /** Answers about pain and the wound, with a photo. */
+    private suspend fun withPhoto(): SavedCheckIn {
+        val questions = repository.load().form.questions.associateBy { it.id }
+        repository.answer(questions.getValue("PAIN_LEVEL"), CheckInAnswer.Pain(0))
+        repository.answer(questions.getValue("PAIN_LOCATION"), CheckInAnswer.Places(listOf("head")))
+        repository.answer(questions.getValue("WOUND_ISSUES"), CheckInAnswer.YesNo(true))
+        photo.save(byteArrayOf(1))
+        return repository.answer(questions.getValue("WOUND_PHOTO"), CheckInAnswer.Photo(taken = true))!!
+    }
+
+    private suspend fun wound(yes: Boolean) =
+        repository.answer(repository.load().form.questions.first { it.id == "WOUND_ISSUES" }, CheckInAnswer.YesNo(yes))
+
+    @Test
+    fun `after the answers were received, the photo waits with the same submission`() = runTest {
+        withPhoto()
+        val id = dao.row.value!!.submissionId
+
+        repository.send()
+
+        // "No pain": the places from before are not sent.
+        assertEquals(
+            """{"PAIN_LEVEL":0,"WOUND_ISSUES":true,"WOUND_PHOTO":"photo"}""",
+            api.sent.single().answers.toString(),
+        )
+        assertEquals(CheckInToday.Done(6, photoWaiting = true), repository.onPhone.first())
+        assertEquals(id, dao.row.value?.submissionId)
+        assertEquals("{}", dao.row.value?.answers)
+        assertTrue(repository.unsent.first())
+        // The backend says "done" when the app is opened again; the photo still waits.
+        api.today = CheckInTodayResponse("done", surgeryDay = 6)
+        assertEquals(CheckInToday.Done(6, photoWaiting = true), repository.today())
+        assertEquals(id, dao.row.value?.submissionId)
+        assertTrue(photo.exists())
+    }
+
+    @Test
+    fun `a photo is not forgotten when the reply to the answers was lost`() = runTest {
+        withPhoto()
+        val id = dao.row.value!!.submissionId
+        api.replyLost = true
+        repository.send()
+        api.today = CheckInTodayResponse("done", surgeryDay = 6)
+
+        assertEquals(CheckInToday.Done(6, photoWaiting = true), repository.today())
+        assertEquals(id, dao.row.value?.submissionId)
+    }
+
+    @Test
+    fun `without a wound problem, a photo taken before is deleted and not sent`() = runTest {
+        withPhoto()
+        wound(yes = false)
+
+        repository.send()
+
+        assertEquals("""{"PAIN_LEVEL":0,"WOUND_ISSUES":false}""", api.sent.single().answers.toString())
+        assertEquals(CheckInToday.Done(6), repository.onPhone.first())
+        assertEquals("", dao.row.value?.submissionId)
+        assertFalse(photo.exists())
+    }
+
+    @Test
+    fun `a photo that is gone is asked again, and said to be skipped when sent without`() = runTest {
+        withPhoto()
+        photo.delete()
+
+        assertFalse("WOUND_PHOTO" in repository.load().answers)
+        repository.send()
+
+        assertEquals("\"skipped\"", api.sent.single().answers["WOUND_PHOTO"].toString())
+        assertEquals(CheckInToday.Done(6), repository.onPhone.first())
+    }
+
+    @Test
+    fun `the photo leaves the phone with the check-in`() = runTest {
+        withPhoto()
+        repository.clear(keepUnsent = true)
+        assertTrue(photo.exists())
+        repository.clear()
+        assertFalse(photo.exists())
+
+        withPhoto()
+        repository.send()
+        // Only the photo waits: that is something unsent, too.
+        repository.clear(keepUnsent = true)
+        assertTrue(photo.exists())
+        nextDay()
+        assertEquals(null, repository.onPhone.first())
+        assertFalse(repository.unsent.first())
+        repository.load()
+        assertFalse(photo.exists())
+
+        withPhoto()
+        api.today = CheckInTodayResponse("none")
+        repository.today()
+        assertFalse(photo.exists())
     }
 
     private companion object {

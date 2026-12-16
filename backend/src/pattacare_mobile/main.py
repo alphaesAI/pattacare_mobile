@@ -12,6 +12,7 @@ from . import __version__
 from .api import auth, checkin, health, medicines, readings
 from .auth.limiter import RateLimit
 from .auth.service import AuthService
+from .checkin.photos import PhotoService
 from .checkin.service import CheckInService
 from .config import Settings, get_settings
 from .errors import register_error_handlers
@@ -43,6 +44,7 @@ def create_app(
         medplum: MedplumClient | None = None
         main: MainSystemClient | None = None
         app.state.checkin_service = None
+        app.state.photo_service = None
         app.state.ready_check = None
         if settings.medplum_configured:
             medplum = build_medplum_client(settings, medplum_transport)
@@ -54,6 +56,7 @@ def create_app(
             app.state.reading_service = ReadingService(
                 settings, medplum, app.state.auth_service, now
             )
+            app.state.photo_service = PhotoService(medplum, app.state.auth_service, now)
             if settings.checkin_configured:
                 main = MainSystemClient(
                     base_url=str(settings.main_api_base_url),

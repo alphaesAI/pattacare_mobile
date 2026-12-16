@@ -1,7 +1,11 @@
 package com.pattacare.patient.feature.checkin
 
 import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -10,6 +14,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +34,21 @@ data class CheckInActions(
     val onSend: () -> Unit = {},
     val onFinish: () -> Unit = {},
     val onRemind: (Boolean) -> Unit = {},
+    val photo: PhotoActions = PhotoActions(),
+)
+
+/** For the photo of the wound. */
+data class PhotoActions(
+    val onAgree: () -> Unit = {},
+    val onTake: () -> Unit = {},
+    /** Null: the camera did not work. */
+    val onTaken: (ByteArray?) -> Unit = {},
+    val onUse: () -> Unit = {},
+    val onSkip: () -> Unit = {},
+    val onPhoneSettings: () -> Unit = {},
+    val onSend: () -> Unit = {},
+    val onStop: () -> Unit = {},
+    val onGoOnWithout: () -> Unit = {},
 )
 
 /**
@@ -42,9 +64,11 @@ fun CheckInEntry(
     onStarted: () -> Unit = {},
     viewModel: CheckInViewModel = hiltViewModel(),
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(viewModel) {
         viewModel.refresh()
+        if (context.mayUseCamera()) viewModel.cameraAllowed()
         onPauseOrDispose {}
     }
     LaunchedEffect(startNow) {
@@ -60,6 +84,9 @@ fun CheckInEntry(
 
     val askPhone =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.remind(yes = true) }
+
+    val askCamera =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission(), viewModel::openCamera)
 
     CheckInContent(
         state,
@@ -80,7 +107,33 @@ fun CheckInEntry(
                     viewModel.remind(yes)
                 }
             },
+            photo =
+            PhotoActions(
+                onAgree = viewModel::agreeToPhotos,
+                onTake = {
+                    if (context.mayUseCamera()) {
+                        viewModel.openCamera(allowed = true)
+                    } else {
+                        askCamera.launch(Manifest.permission.CAMERA)
+                    }
+                },
+                onTaken = viewModel::photoTaken,
+                onUse = viewModel::usePhoto,
+                onSkip = viewModel::skipPhoto,
+                onPhoneSettings = context::openAppSettings,
+                onSend = viewModel::sendPhoto,
+                onStop = viewModel::stopSendingPhoto,
+                onGoOnWithout = viewModel::goOnWithoutPhoto,
+            ),
         ),
         modifier,
     )
 }
+
+private fun Context.mayUseCamera() =
+    ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+private fun Context.openAppSettings() = startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+)

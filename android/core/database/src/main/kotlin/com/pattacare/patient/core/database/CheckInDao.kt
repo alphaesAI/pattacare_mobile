@@ -13,6 +13,10 @@ interface CheckInDao {
     @Upsert
     suspend fun save(checkIn: CheckInEntity)
 
+    /** The photo was sent, or the patient goes on without it. */
+    @Query("UPDATE checkin SET photo_waiting = 0, submission_id = '' WHERE done = 1")
+    suspend fun photoNoLongerWaits()
+
     /** Sign-out, or a new day: yesterday's answers are never sent as today's. */
     @Query("DELETE FROM checkin")
     suspend fun clear()

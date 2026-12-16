@@ -8,7 +8,13 @@ import androidx.datastore.preferences.preferencesDataStoreFile
 import com.pattacare.patient.core.data.DefaultServerRepository
 import com.pattacare.patient.core.data.ServerRepository
 import com.pattacare.patient.core.data.checkin.CheckInRepository
+import com.pattacare.patient.core.data.checkin.DataStorePhotoSharing
 import com.pattacare.patient.core.data.checkin.DefaultCheckInRepository
+import com.pattacare.patient.core.data.checkin.DefaultWoundPhotos
+import com.pattacare.patient.core.data.checkin.PhotoFile
+import com.pattacare.patient.core.data.checkin.PhotoSharingStore
+import com.pattacare.patient.core.data.checkin.PrivatePhotoFile
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.DefaultMedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.DefaultReadingRepository
@@ -55,6 +61,15 @@ interface DataModule {
 
     @Binds
     fun checkInRepository(repository: DefaultCheckInRepository): CheckInRepository
+
+    @Binds
+    fun woundPhotos(photos: DefaultWoundPhotos): WoundPhotos
+
+    @Binds
+    fun photoFile(file: PrivatePhotoFile): PhotoFile
+
+    @Binds
+    fun photoSharing(store: DataStorePhotoSharing): PhotoSharingStore
 
     @Binds
     fun sessionStore(store: EncryptedSessionStore): SessionStore

@@ -64,6 +64,16 @@ internal fun CheckInContent(state: CheckInUiState, actions: CheckInActions, modi
                 }
             }
 
+            is CheckInPage.SendingPhoto -> {
+                BackHandler(onBack = actions.photo.onStop)
+                SendingPhotoScreen(state, actions)
+            }
+
+            is CheckInPage.PhotoNotSent -> {
+                BackHandler(onBack = actions.onFinish)
+                PhotoNotSentScreen(page, actions)
+            }
+
             CheckInPage.Review -> {
                 BackHandler(onBack = actions.onBack)
                 ReviewScreen(state, actions)
@@ -71,7 +81,7 @@ internal fun CheckInContent(state: CheckInUiState, actions: CheckInActions, modi
 
             is CheckInPage.Received -> {
                 BackHandler(onBack = actions.onFinish)
-                ReceivedScreen(state, page.message, actions)
+                ReceivedScreen(state, page, actions)
             }
         }
     }
@@ -140,6 +150,14 @@ private fun HomeScreen(state: CheckInUiState, actions: CheckInActions) {
                                 NoticeTone.Warning,
                             )
                         }
+                        if (today.photoWaiting) {
+                            Notice(
+                                stringResource(R.string.checkin_photo_waiting_title),
+                                stringResource(R.string.checkin_photo_waiting_body),
+                                PattacareIcons.Camera,
+                                NoticeTone.Warning,
+                            )
+                        }
                         if (hasRoad(today.surgeryDay)) RecoveryRoad(today.surgeryDay!!, done = true)
                     }
 
@@ -187,6 +205,11 @@ private fun HomeScreen(state: CheckInUiState, actions: CheckInActions) {
                         actions.onStart,
                     )
 
+                is CheckInToday.Done ->
+                    if (today.photoWaiting) {
+                        PrimaryButton(stringResource(R.string.checkin_photo_send), actions.photo.onSend)
+                    }
+
                 CheckInToday.NoInternet, is CheckInToday.ServiceProblem ->
                     PrimaryButton(stringResource(R.string.checkin_try_again), actions.onTryAgain)
 
@@ -221,12 +244,13 @@ internal fun SmallText(text: String) = Text(
 )
 
 @Composable
-private fun ReceivedScreen(state: CheckInUiState, message: String, actions: CheckInActions) {
+private fun ReceivedScreen(state: CheckInUiState, page: CheckInPage.Received, actions: CheckInActions) {
     Column(Modifier.fillMaxSize()) {
         FillingScroll(Modifier.weight(1f), Arrangement.Top) {
             val thanks =
                 state.firstName?.let { stringResource(R.string.checkin_thank_you, it) }
                     ?: stringResource(R.string.checkin_thank_you_plain)
+            val message = if (page.photo) stringResource(R.string.checkin_photo_received) else page.message
             Hero(thanks, message, logo = false)
             Column(
                 Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
@@ -234,8 +258,12 @@ private fun ReceivedScreen(state: CheckInUiState, message: String, actions: Chec
             ) {
                 ReminderCard(state, actions.onRemind)
                 Notice(
-                    stringResource(R.string.checkin_received_title),
-                    stringResource(R.string.checkin_call_if_unwell),
+                    stringResource(
+                        if (page.photo) R.string.checkin_photo_not_looked_at else R.string.checkin_received_title,
+                    ),
+                    stringResource(
+                        if (page.photo) R.string.checkin_photo_call_or_unwell else R.string.checkin_call_if_unwell,
+                    ),
                     PattacareIcons.Alert,
                     NoticeTone.Info,
                 )

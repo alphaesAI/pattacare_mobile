@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pattacare.patient.BuildConfig
 import com.pattacare.patient.R
+import com.pattacare.patient.core.data.checkin.PhotoSharing
 import com.pattacare.patient.core.designsystem.PattacareLogo
 import com.pattacare.patient.core.designsystem.component.FormCard
 import com.pattacare.patient.core.designsystem.component.Notice
@@ -60,6 +61,7 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
     val patient by viewModel.patient.collectAsStateWithLifecycle()
     val unsent by viewModel.unsent.collectAsStateWithLifecycle()
     val reminder by viewModel.reminder.collectAsStateWithLifecycle()
+    val photoSharing by viewModel.photoSharing.collectAsStateWithLifecycle()
     val blocked by viewModel.remindersBlocked.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkReminders() }
@@ -77,6 +79,8 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
         unsent = unsent,
         onRetry = viewModel::check,
         onSignOut = viewModel::signOut,
+        photoSharing = photoSharing,
+        onPhotoSharing = viewModel::setPhotoSharing,
     )
 }
 
@@ -97,6 +101,8 @@ fun ProfileContent(
     reminder: CheckInReminder = CheckInReminder(),
     remindersBlocked: Boolean = false,
     reminderActions: ReminderActions = ReminderActions(),
+    photoSharing: PhotoSharing = PhotoSharing(),
+    onPhotoSharing: (Boolean) -> Unit = {},
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -114,6 +120,8 @@ fun ProfileContent(
         }
         if (patient != null) PatientCard(patient)
         CheckInReminderCard(reminder, remindersBlocked, reminderActions)
+        // Only after the patient was asked: the check-in explains it first.
+        photoSharing.agreedAt?.let { PhotoSharingCard(it, photoSharing.on, onPhotoSharing) }
         FormCard {
             InfoRow(stringResource(R.string.profile_app_version_label), BuildConfig.VERSION_NAME)
             ConnectionRow(connection, onRetry)

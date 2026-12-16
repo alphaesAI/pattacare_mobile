@@ -31,4 +31,9 @@ object PattacareIcons {
     val Next = R.drawable.ic_next
     val Plus = R.drawable.ic_plus
     val List = R.drawable.ic_list
+    val Close = R.drawable.ic_close
+    val Light = R.drawable.ic_light
+    val Camera = R.drawable.ic_camera
+    val Trash = R.drawable.ic_trash
+    val Person = R.drawable.ic_person
 }

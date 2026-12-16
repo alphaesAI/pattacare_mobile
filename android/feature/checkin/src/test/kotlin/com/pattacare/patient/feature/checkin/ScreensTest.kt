@@ -49,7 +49,7 @@ val ANSWERS =
 fun uiState(page: CheckInPage, answers: Map<String, CheckInAnswer> = ANSWERS, day: Int? = 6) = CheckInUiState(
     today = CheckInToday.Ready(checkIn(answers = answers, surgeryDay = day)),
     page = page,
-    steps = STEPS,
+    allSteps = STEPS,
     answers = answers,
     doses = FakeMedicines().snapshot.value.today(NOW).doses.take(2),
     firstName = "Asha",

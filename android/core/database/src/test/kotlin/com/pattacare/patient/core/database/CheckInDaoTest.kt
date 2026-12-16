@@ -33,6 +33,13 @@ class CheckInDaoTest {
         dao.save(second)
         assertEquals(second, dao.saved().first())
 
+        // Only a check-in whose answers were received has a photo that waits.
+        dao.photoNoLongerWaits()
+        assertEquals(second, dao.saved().first())
+        dao.save(second.copy(done = true, photoWaiting = true))
+        dao.photoNoLongerWaits()
+        assertEquals(second.copy(done = true, submissionId = ""), dao.saved().first())
+
         dao.clear()
         assertNull(dao.saved().first())
     }

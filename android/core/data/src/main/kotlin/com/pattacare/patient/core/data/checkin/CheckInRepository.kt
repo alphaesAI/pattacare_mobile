@@ -1,7 +1,5 @@
 package com.pattacare.patient.core.data.checkin
 
-import com.pattacare.patient.core.data.medicines.DEFAULT_ZONE
-import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.database.CheckInDao
 import com.pattacare.patient.core.database.CheckInEntity
 import com.pattacare.patient.core.model.CheckInAnswer
@@ -22,7 +20,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import retrofit2.Response
 import java.io.IOException
-import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -41,7 +38,8 @@ data class SavedCheckIn(
 sealed interface CheckInToday {
     data class Ready(val checkIn: SavedCheckIn) : CheckInToday
 
-    data class Done(val surgeryDay: Int?) : CheckInToday
+    /** [photoWaiting]: the answers were received, the wound photo was not. */
+    data class Done(val surgeryDay: Int?, val photoWaiting: Boolean = false) : CheckInToday
 
     /** No check-in for this patient today. */
     data class None(val message: String?) : CheckInToday
@@ -72,7 +70,7 @@ sealed interface SendCheckInResult {
 }
 
 interface CheckInRepository {
-    /** True while answers are on this phone that the hospital does not have. */
+    /** True while answers or a photo are on this phone that the hospital does not have. */
     val unsent: Flow<Boolean>
 
     /**
@@ -102,8 +100,8 @@ class DefaultCheckInRepository
 constructor(
     private val api: CheckInApi,
     private val dao: CheckInDao,
-    private val medicines: MedicineRepository,
-    private val clock: Clock,
+    private val photo: PhotoFile,
+    private val day: HospitalDay,
 ) : CheckInRepository {
     /** One change at a time, so an answer is never lost to another one. */
     private val changes = Mutex()
@@ -112,20 +110,24 @@ constructor(
     private val signOuts = AtomicInteger()
 
     override val unsent: Flow<Boolean> =
-        dao.saved().map { it != null && !it.done && it.answers != NO_ANSWERS && it.epochDay == day().toEpochDay() }
+        dao.saved().map {
+            it != null && it.epochDay == day.today().toEpochDay() &&
+                (it.photoWaiting || (!it.done && it.answers != NO_ANSWERS))
+        }
 
     override val onPhone: Flow<CheckInToday?> =
-        dao.saved().map { it?.takeIf { saved -> saved.epochDay == day().toEpochDay() }?.toToday() }
-
-    /** The hospital's day: a check-in belongs to one day, and ends at the hospital's midnight. */
-    private suspend fun day(): LocalDate =
-        clock.instant().atZone(medicines.snapshot.first().zone ?: DEFAULT_ZONE).toLocalDate()
+        dao.saved().map { it?.takeIf { saved -> saved.epochDay == day.today().toEpochDay() }?.toToday() }
 
     private suspend fun saved(): CheckInEntity? {
         val saved = dao.saved().first() ?: return null
-        if (saved.epochDay == day().toEpochDay()) return saved
-        dao.clear()
+        if (saved.epochDay == day.today().toEpochDay()) return saved
+        forget()
         return null
+    }
+
+    private suspend fun forget() {
+        dao.clear()
+        photo.delete()
     }
 
     override suspend fun today(): CheckInToday {
@@ -160,17 +162,17 @@ constructor(
             "ready" -> ready(body)
 
             "done" -> {
-                markDone(body.surgeryDay)
-                CheckInToday.Done(body.surgeryDay)
+                // The reply to the answers may have been lost: then the photo still has to go.
+                CheckInToday.Done(body.surgeryDay, markDone(body.surgeryDay))
             }
 
             "none" -> {
-                dao.clear()
+                forget()
                 CheckInToday.None(body.message)
             }
 
             "unavailable" -> {
-                dao.clear()
+                forget()
                 CheckInToday.CannotShow(body.message)
             }
 
@@ -181,8 +183,8 @@ constructor(
 
     private suspend fun savedToday(): CheckInToday? = saved()?.toToday()
 
-    private fun CheckInEntity.toToday(): CheckInToday? =
-        if (done) CheckInToday.Done(surgeryDay) else toModel()?.let(CheckInToday::Ready)
+    private suspend fun CheckInEntity.toToday(): CheckInToday? =
+        if (done) CheckInToday.Done(surgeryDay, photoWaiting) else toModel()?.let(CheckInToday::Ready)
 
     private suspend fun ready(body: CheckInTodayResponse): CheckInToday {
         val id = body.checkInId
@@ -200,7 +202,7 @@ constructor(
         }
         val entity =
             CheckInEntity(
-                epochDay = day().toEpochDay(),
+                epochDay = day.today().toEpochDay(),
                 checkInId = id,
                 submissionId = before?.takeIf { it.checkInId == id }?.submissionId ?: UUID.randomUUID().toString(),
                 surface = body.a2ui.toString(),
@@ -212,17 +214,56 @@ constructor(
         return CheckInToday.Ready(entity.toModel()!!)
     }
 
-    private suspend fun markDone(surgeryDay: Int?) = dao.save(
-        CheckInEntity(
-            epochDay = day().toEpochDay(),
-            checkInId = "",
-            submissionId = "",
-            surface = NO_ANSWERS,
-            answers = NO_ANSWERS,
-            surgeryDay = surgeryDay,
-            done = true,
-        ),
-    )
+    /** The answers leave the phone. Returns whether a photo still has to be sent. */
+    private suspend fun markDone(surgeryDay: Int?): Boolean {
+        val before = saved()
+        val waits = before != null && (before.photoWaiting || (!before.done && before.photoTaken()))
+        if (!waits) photo.delete()
+        dao.save(
+            CheckInEntity(
+                epochDay = day.today().toEpochDay(),
+                checkInId = "",
+                submissionId = if (waits) before.submissionId else "",
+                surface = NO_ANSWERS,
+                answers = NO_ANSWERS,
+                surgeryDay = surgeryDay,
+                done = true,
+                photoWaiting = waits,
+            ),
+        )
+        return waits
+    }
+
+    /** True when the photo belongs to the answers as they are now. */
+    private suspend fun CheckInEntity.photoTaken(): Boolean {
+        val checkIn = toModel() ?: return false
+        return checkIn.form.questions.any {
+            it is CheckInStep.WoundPhoto && it.asked(checkIn.answers) &&
+                checkIn.answers[it.id] == CheckInAnswer.Photo(taken = true)
+        }
+    }
+
+    /**
+     * The answers as they are sent: only to questions that are asked. A photo that is not on the
+     * phone any more, or that the patient does not want to share, is said to be skipped.
+     */
+    private suspend fun CheckInEntity.toSend(): JsonObject {
+        val saved = json(answers)
+        val checkIn = toModel() ?: return saved
+        val sent =
+            checkIn.form.questions.filter { it.asked(checkIn.answers) }.mapNotNull { question ->
+                val answer = checkIn.answers[question.id]
+                when {
+                    answer != null -> question.id to saved.getValue(question.id)
+
+                    question is CheckInStep.WoundPhoto ->
+                        question.id to CheckInSurface.write(CheckInAnswer.Photo(taken = false))
+
+                    else -> null
+                }
+            }
+        return JsonObject(sent.toMap())
+    }
 
     override suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer): SavedCheckIn? =
         changes.withLock {
@@ -240,7 +281,7 @@ constructor(
         val saved = saved()?.takeIf { !it.done } ?: return@withLock SendCheckInResult.NoLongerToday
         val response =
             try {
-                api.send(SendCheckInRequest(saved.checkInId, saved.submissionId, json(saved.answers)))
+                api.send(SendCheckInRequest(saved.checkInId, saved.submissionId, saved.toSend()))
             } catch (_: IOException) {
                 return@withLock SendCheckInResult.NotSent
             }
@@ -260,7 +301,7 @@ constructor(
             "questions_changed" -> SendCheckInResult.QuestionsChanged
 
             "no_checkin" -> {
-                dao.clear()
+                forget()
                 SendCheckInResult.NoLongerToday
             }
 
@@ -271,18 +312,21 @@ constructor(
     override suspend fun clear(keepUnsent: Boolean) {
         signOuts.incrementAndGet()
         // A check-in belongs to one day: yesterday's is not kept.
-        if (!keepUnsent || !unsent.first()) dao.clear()
+        if (!keepUnsent || !unsent.first()) forget()
     }
 
-    private fun CheckInEntity.toModel(): SavedCheckIn? {
+    private suspend fun CheckInEntity.toModel(): SavedCheckIn? {
         val form = CheckInSurface.read(json(surface), checkInId) ?: return null
         val saved = json(answers)
+        val havePhoto = form.questions.any { it is CheckInStep.WoundPhoto } && photo.exists()
         return SavedCheckIn(
             day = LocalDate.ofEpochDay(epochDay),
             form = form,
             answers =
             form.questions
                 .mapNotNull { q -> saved[q.id]?.let { CheckInSurface.answer(q, it) }?.let { q.id to it } }
+                // A photo that is gone has to be taken again.
+                .filter { (_, answer) -> answer != CheckInAnswer.Photo(taken = true) || havePhoto }
                 .toMap(),
             surgeryDay = surgeryDay,
         )

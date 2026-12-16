@@ -58,6 +58,8 @@ class FakeMedplum:
     medications: dict[str, dict[str, Any]] = field(default_factory=dict)  # Medication
     administrations: dict[str, dict[str, Any]] = field(default_factory=dict)
     observations: dict[str, dict[str, Any]] = field(default_factory=dict)
+    documents: dict[str, dict[str, Any]] = field(default_factory=dict)  # DocumentReference
+    binaries: dict[str, dict[str, Any]] = field(default_factory=dict)  # data, type, belongs to
     users: dict[str, dict[str, str]] = field(default_factory=dict)  # email -> password, patient
     invites: list[dict[str, Any]] = field(default_factory=list)
     password_sets: list[str] = field(default_factory=list)  # emails, in call order
@@ -67,6 +69,7 @@ class FakeMedplum:
     # False acts like an access policy without the medicine resource types.
     policy_allows_medicines: bool = True
     policy_allows_readings: bool = True
+    policy_allows_photos: bool = True
     _admin_tokens: set[str] = field(default_factory=set)
     _access: dict[str, str] = field(default_factory=dict)  # access token -> profile reference
     _refresh: dict[str, str] = field(default_factory=dict)  # refresh token -> profile reference
@@ -180,6 +183,13 @@ class FakeMedplum:
             if not self.policy_allows_readings or not profile.startswith("Patient/"):
                 return outcome(403, "Forbidden")
             return self._observation_fhir(request, profile)
+        if path in ("/fhir/R4/Binary", "/fhir/R4/DocumentReference"):
+            profile = self._access.get(self._bearer(request))
+            if profile is None:
+                return outcome(401, "Unauthorized")
+            if not self.policy_allows_photos or not profile.startswith("Patient/"):
+                return outcome(403, "Forbidden")
+            return self._photo_fhir(request, profile)
         if path.startswith("/fhir/R4/Medication") and not self._is_admin(request):
             profile = self._access.get(self._bearer(request))
             if profile is None:
@@ -559,4 +569,40 @@ class FakeMedplum:
         record["id"] = f"obs-{len(self.observations) + 1}"
         record["meta"] = {**record.get("meta", {}), "versionId": "1"}
         self.observations[record["id"]] = record
+        return httpx2.Response(201, json=self._copy(record))
+
+    # ------------------------------------------------------------------ Photos, patient token
+
+    def _photo_fhir(self, request: httpx2.Request, profile: str) -> httpx2.Response:
+        if request.method == "POST" and request.url.path == "/fhir/R4/Binary":
+            binary_id = f"bin-{len(self.binaries) + 1}"
+            self.binaries[binary_id] = {
+                "data": request.content,
+                "type": request.headers.get("content-type"),
+                "belongs_to": request.headers.get("x-security-context"),
+            }
+            return httpx2.Response(201, json={"resourceType": "Binary", "id": binary_id})
+        params = request.url.params
+        own = [d for d in self.documents.values() if d["subject"]["reference"] == profile]
+        if request.method == "GET":
+            code = params["type"].partition("|")[2]
+            since = datetime.fromisoformat(params["date"].removeprefix("ge"))
+            return bundle(
+                [
+                    self._copy(d)
+                    for d in own
+                    if d["subject"]["reference"] == params["subject"]
+                    and d["type"]["coding"][0]["code"] == code
+                    and datetime.fromisoformat(d["date"]) >= since
+                ]
+            )
+        record = json.loads(request.content)
+        if record.get("subject", {}).get("reference") != profile:
+            return outcome(403, "Forbidden")
+        wanted = request.headers.get("if-none-exist", "").removeprefix("identifier=")
+        for document in own:
+            if self._matches_identifier(document, wanted):
+                return httpx2.Response(200, json=self._copy(document))
+        record["id"] = f"doc-{len(self.documents) + 1}"
+        self.documents[record["id"]] = record
         return httpx2.Response(201, json=self._copy(record))

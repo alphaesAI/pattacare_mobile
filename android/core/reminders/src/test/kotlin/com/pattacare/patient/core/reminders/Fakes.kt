@@ -2,6 +2,9 @@ package com.pattacare.patient.core.reminders
 
 import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.checkin.CheckInToday
+import com.pattacare.patient.core.data.checkin.PhotoSharing
+import com.pattacare.patient.core.data.checkin.SendPhotoResult
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.AnswerResult
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
@@ -25,6 +28,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -124,5 +128,39 @@ class FakeCheckInRepository : CheckInRepository {
 
     override suspend fun clear(keepUnsent: Boolean) {
         if (keepUnsent) keptUnsent = true else cleared = true
+    }
+}
+
+/** The wound photo and the patient's choice, in memory. */
+class FakeWoundPhotos(agreedAt: Instant? = null) : WoundPhotos {
+    override val sharing = MutableStateFlow(PhotoSharing(agreedAt))
+    var saved: ByteArray? = null
+    var oldDeleted = 0
+    var forgotten = false
+
+    override suspend fun agree() = sharing.update { PhotoSharing(Instant.EPOCH) }
+
+    override suspend fun setSharing(on: Boolean) = sharing.update { it.copy(on = on) }
+
+    override suspend fun photo() = saved
+
+    override suspend fun keep(jpeg: ByteArray) {
+        saved = jpeg
+    }
+
+    override suspend fun delete() {
+        saved = null
+    }
+
+    override suspend fun send(onProgress: (Float) -> Unit): SendPhotoResult = error("not used")
+
+    override suspend fun deleteOld() {
+        oldDeleted++
+    }
+
+    override suspend fun untilMidnight(): Duration = Duration.ofHours(3)
+
+    override suspend fun forget() {
+        forgotten = true
     }
 }

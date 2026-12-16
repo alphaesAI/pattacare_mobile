@@ -66,6 +66,39 @@ WHIPPLE_EXTRA = [
     {"linkId": "HEART_RATE", "text": "What is your resting pulse?", "type": "integer"},
 ]
 
+PAIN_LOCATION = {
+    "linkId": "PAIN_LOCATION",
+    "text": "Where does it hurt?",
+    "type": "choice",
+    "repeats": True,
+    "required": True,
+    "enableWhen": [{"question": "PAIN_LEVEL", "operator": ">", "answerInteger": 0}],
+    "answerOption": [
+        {"valueCoding": {"code": code}}
+        for code in (
+            *("belly_upper_right", "belly_upper_middle", "belly_upper_left"),
+            *("belly_lower_right", "belly_navel", "belly_lower_left"),
+            *("head", "chest", "shoulder_right", "shoulder_left", "arm_right", "arm_left"),
+            *("leg_right", "leg_left", "back_upper", "back_lower"),
+        )
+    ],
+}
+WOUND_PHOTO = {
+    "linkId": "WOUND_PHOTO",
+    "text": "Please take a clear photo of your wound",
+    "type": "attachment",
+    "enableWhen": [{"question": "WOUND_ISSUES", "operator": "=", "answerBoolean": True}],
+}
+WOUND = [
+    {
+        "linkId": "WOUND_ISSUES",
+        "text": "Is your wound red, swollen, open or leaking?",
+        "type": "boolean",
+        "required": True,
+    },
+    WOUND_PHOTO,
+]
+
 
 @dataclass
 class FakeMainSystem:
@@ -77,8 +110,12 @@ class FakeMainSystem:
     down: bool = False
     cannot_save: bool = False
 
-    def enrol(self, patient_id: str, *, whipple: bool = False) -> None:
+    def enrol(self, patient_id: str, *, whipple: bool = False, pictures: bool = False) -> None:
+        """`pictures`: also the pain map and the wound photo."""
         questionnaire = copy.deepcopy(DAILY)
+        if pictures:
+            questionnaire["item"].insert(1, copy.deepcopy(PAIN_LOCATION))
+            questionnaire["item"][-1:-1] = copy.deepcopy(WOUND)
         if whipple:
             questionnaire["item"].extend(copy.deepcopy(WHIPPLE_EXTRA))
         self.questionnaires[patient_id] = questionnaire

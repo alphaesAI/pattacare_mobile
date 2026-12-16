@@ -16,6 +16,7 @@ from typing import Any
 from ..auth.service import AuthService
 from ..mainsystem.client import MainSystemClient, NoCheckInError
 from .cards import (
+    CHECKIN_ID_SYSTEM,
     NoCardError,
     Question,
     checked_answers,
@@ -126,6 +127,7 @@ class CheckInService:
             raise MissingAnswersError(missing)
         response: dict[str, Any] = {
             "resourceType": "QuestionnaireResponse",
+            "identifier": {"system": CHECKIN_ID_SYSTEM, "value": submission_id},
             "status": "completed",
             "subject": {"reference": f"Patient/{patient_id}"},
             "author": {"reference": f"Patient/{patient_id}"},

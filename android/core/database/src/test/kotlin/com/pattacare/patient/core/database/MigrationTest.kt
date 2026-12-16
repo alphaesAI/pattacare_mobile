@@ -26,7 +26,7 @@ import java.io.File
 class MigrationTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
 
-    private fun create(version: Int, name: String) {
+    private fun create(version: Int, name: String, more: (SQLiteDatabase) -> Unit = {}) {
         val layout = File("schemas/com.pattacare.patient.core.database.PattacareDatabase/$version.json").readText()
         val database = JSONObject(layout).getJSONObject("database")
         val file = context.getDatabasePath(name).also { it.parentFile!!.mkdirs() }
@@ -39,6 +39,7 @@ class MigrationTest {
             val setup = database.getJSONArray("setupQueries")
             for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
             db.execSQL("INSERT INTO pending_answers VALUES ('d1', 'TAKEN', NULL, 5, 'WAITING', NULL)")
+            more(db)
             db.version = version
         }
     }
@@ -48,6 +49,25 @@ class MigrationTest {
 
     @Test
     fun `version 2 becomes the newest and keeps the unsent answers`() = update(from = 2)
+
+    @Test
+    fun `version 3 becomes the newest and keeps today's check-in`() = runTest {
+        create(3, "checkin-3.db") {
+            it.execSQL("INSERT INTO checkin VALUES (0, 20803, 'c1', 's1', '{}', '{\"PAIN\":4}', 6, 0)")
+        }
+        val db =
+            Room.databaseBuilder(
+                context,
+                PattacareDatabase::class.java,
+                "checkin-3.db",
+            ).allowMainThreadQueries().build()
+
+        assertEquals(
+            CheckInEntity(0, 20803, "c1", "s1", "{}", """{"PAIN":4}""", 6, false, photoWaiting = false),
+            db.checkInDao().saved().first(),
+        )
+        db.close()
+    }
 
     private fun update(from: Int) = runTest {
         create(from, "migration-$from.db")
@@ -60,7 +80,7 @@ class MigrationTest {
         assertEquals(listOf("d1"), db.medicineDao().waiting().map { it.doseId })
         assertTrue(db.readingDao().readings().first().isEmpty())
         assertNull(db.checkInDao().saved().first())
-        assertEquals(3, db.openHelper.readableDatabase.version)
+        assertEquals(4, db.openHelper.readableDatabase.version)
         db.close()
     }
 }

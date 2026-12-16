@@ -12,6 +12,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.RefreshResult
 import com.pattacare.patient.core.data.readings.ReadingRepository
@@ -75,6 +76,19 @@ constructor(@ApplicationContext private val context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(REMOVE_OLD)
     }
 
+    /**
+     * A wound photo stays on the phone at most until the hospital's midnight, also when the app is
+     * not opened again. Not stopped at sign-out, because a photo may then still be waiting.
+     */
+    fun deleteOldPhotosDaily(untilMidnight: Duration) {
+        val request =
+            PeriodicWorkRequestBuilder<DeleteOldPhotoWorker>(Duration.ofHours(24))
+                .setInitialDelay(untilMidnight.plusMinutes(1))
+                .build()
+        WorkManager.getInstance(context)
+            .enqueueUniquePeriodicWork(OLD_PHOTOS, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
+    }
+
     fun stopAll() {
         WorkManager.getInstance(context).run {
             cancelUniqueWork(SEND)
@@ -89,6 +103,7 @@ constructor(@ApplicationContext private val context: Context) {
         const val SEND_READINGS = "send_readings"
         const val REFRESH = "refresh_medicines"
         const val REMOVE_OLD = "remove_old_unsent"
+        const val OLD_PHOTOS = "delete_old_photos"
     }
 }
 
@@ -147,6 +162,20 @@ constructor(
     override suspend fun doWork(): Result {
         val state = session.state.first { it !is SessionState.Loading }
         if (state is SessionState.SignedOut) phoneData.keepOnlyUnsent()
+        return Result.success()
+    }
+}
+
+@HiltWorker
+class DeleteOldPhotoWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val photos: WoundPhotos,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        photos.deleteOld()
         return Result.success()
     }
 }

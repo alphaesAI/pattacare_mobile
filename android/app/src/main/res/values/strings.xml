@@ -17,9 +17,15 @@
     <string name="profile_server_retry">Try again</string>
     <string name="sign_out">Sign out</string>
     <string name="sign_out_title">Sign out of Pattacare?</string>
-    <string name="sign_out_unsent_title">Some readings or answers are not sent yet</string>
+    <string name="sign_out_unsent_title">Some readings, answers or photos are not sent yet</string>
     <string name="sign_out_unsent_body">They will be lost if you sign out now.</string>
     <string name="sign_out_body">Reminders on this phone will stop until you sign in again.</string>
+    <string name="photo_sharing_title">Share wound photos</string>
+    <string name="photo_sharing_agreed">You agreed on %1$s</string>
+    <string name="photo_sharing_off">Off</string>
+    <string name="photo_sharing_hint">When this is off, the check‑in does not ask for a photo. You can turn it on again at any time.</string>
+    <string name="photo_sharing_sent_title">Photos you already sent</string>
+    <string name="photo_sharing_sent">They stay in your hospital record. Call the hospital if you want one deleted.</string>
     <string name="stay_signed_in">Stay signed in</string>
 
     <string name="checkin_reminder_title">Check‑in reminder</string>

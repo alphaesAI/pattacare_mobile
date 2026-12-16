@@ -25,10 +25,11 @@ import javax.inject.Singleton
         ReadingRefreshEntity::class,
         CheckInEntity::class,
     ],
-    version = 3,
-    // Version 2 only adds the reading tables and version 3 the check-in table, so Room writes the
-    // migrations from the saved layouts.
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    // Version 2 only adds the reading tables, version 3 the check-in table and version 4 one column
+    // in it, so Room writes the migrations from the saved layouts.
+    autoMigrations =
+    [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
     exportSchema = true,
 )
 abstract class PattacareDatabase : RoomDatabase() {

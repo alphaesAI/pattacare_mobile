@@ -4,7 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.checkin.CheckInToday
+import com.pattacare.patient.core.data.checkin.PhotoSharing
 import com.pattacare.patient.core.data.checkin.SendCheckInResult
+import com.pattacare.patient.core.data.checkin.SendPhotoResult
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.DEFAULT_ZONE
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.today
@@ -18,6 +21,7 @@ import com.pattacare.patient.core.model.SkipReason
 import com.pattacare.patient.core.reminders.CheckInReminder
 import com.pattacare.patient.core.reminders.CheckInReminderSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +31,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.IOException
 import java.time.Clock
 import java.time.LocalTime
 import java.time.ZoneId
@@ -41,9 +46,21 @@ sealed interface CheckInPage {
 
     data object Review : CheckInPage
 
+    /** The answers were received; [message] is the backend's own, and waits for the photo. */
+    data class SendingPhoto(val message: String?) : CheckInPage
+
+    /** [refused]: why the photo can never be used. Null: trying again may help. */
+    data class PhotoNotSent(val message: String?, val refused: String? = null) : CheckInPage
+
     /** [message] is the backend's own. */
-    data class Received(val message: String) : CheckInPage
+    data class Received(val message: String, val photo: Boolean = false) : CheckInPage
 }
+
+/** What the wound photo's screen shows. Before the first photo, ASK explains and asks to agree. */
+enum class PhotoStage { ASK, CAMERA, CHECK, NOT_ALLOWED, FAILED }
+
+/** A photo on the screen. [isNew]: taken just now, and not kept yet. */
+class TakenPhoto(val jpeg: ByteArray, val isNew: Boolean)
 
 /** A tap on the medicine checklist, saved when the patient goes on. */
 enum class DoseChoice { TAKEN, SKIPPED, NO_STOCK }
@@ -64,8 +81,8 @@ data class CheckInUiState(
     /** Null while today's check-in is being fetched. */
     val today: CheckInToday? = null,
     val page: CheckInPage = CheckInPage.Home,
-    /** The screens of today's check-in. Without the medicine checklist when no dose is due. */
-    val steps: List<CheckInStep> = emptyList(),
+    /** Everything that can be asked today. Without the medicine checklist when no dose is due. */
+    val allSteps: List<CheckInStep> = emptyList(),
     val answers: Map<String, CheckInAnswer> = emptyMap(),
     val doses: List<Dose> = emptyList(),
     val doseChoices: Map<String, DoseChoice> = emptyMap(),
@@ -82,7 +99,16 @@ data class CheckInUiState(
     val alreadyReceived: Boolean = false,
     val reminder: ReminderQuestion = ReminderQuestion.NONE,
     val reminderTime: LocalTime = CheckInReminder().time,
+    val sharing: PhotoSharing = PhotoSharing(),
+    val photoStage: PhotoStage = PhotoStage.ASK,
+    val photo: TakenPhoto? = null,
+    /** How much of the photo was sent, from 0 to 1. */
+    val photoProgress: Float = 0f,
 ) {
+    /** The screens the answers so far call for: the places only with pain, and so on. */
+    val steps: List<CheckInStep> =
+        allSteps.filter { it.asked(answers) && (it !is CheckInStep.WoundPhoto || sharing.on) }
+
     val step: CheckInStep? get() = (page as? CheckInPage.Step)?.let { steps.getOrNull(it.index) }
 
     val surgeryDay: Int?
@@ -103,8 +129,14 @@ constructor(
     private val session: SessionRepository,
     private val clock: Clock,
     private val reminders: CheckInReminderSettings,
+    private val photos: WoundPhotos,
 ) : ViewModel() {
     private val local = MutableStateFlow(CheckInUiState(time = now()))
+    private var sendingPhoto: Job? = null
+
+    init {
+        viewModelScope.launch { photos.sharing.collect { sharing -> local.update { it.copy(sharing = sharing) } } }
+    }
 
     val state: StateFlow<CheckInUiState> =
         combine(local, medicines.snapshot, session.patient) { ui, snapshot, patient ->
@@ -137,17 +169,20 @@ constructor(
         // get a little more time than the questions, but never hold up the check-in.
         val fetching = viewModelScope.launch { medicines.refresh() }
         val today = repository.today()
+        val photo = keptPhoto()
         if (today is CheckInToday.Ready) withTimeoutOrNull(MEDICINES_PATIENCE_MS) { fetching.join() }
         // The patient went on meanwhile: the questions on the screen stay.
-        local.update { if (it.page == CheckInPage.Home) it.shows(today) else it }
+        local.update { if (it.page == CheckInPage.Home) it.shows(today).copy(photo = photo) else it }
     }
+
+    private suspend fun keptPhoto() = photos.photo()?.let { TakenPhoto(it, isNew = false) }
 
     private fun CheckInUiState.shows(today: CheckInToday): CheckInUiState {
         val checkIn = (today as? CheckInToday.Ready)?.checkIn
         return copy(
             today = today,
             time = now(),
-            steps = checkIn?.form?.steps.orEmpty(),
+            allSteps = checkIn?.form?.steps.orEmpty(),
             answers = checkIn?.answers.orEmpty(),
             alreadyReceived = alreadyReceived && today is CheckInToday.Done,
         )
@@ -179,18 +214,21 @@ constructor(
 
     private fun start(anyDose: Boolean) {
         local.update { ui ->
-            val steps = ui.steps.filter { it != CheckInStep.Medicines || anyDose }
-            ui.copy(steps = steps).goTo(firstOpen(steps, ui.answers))
+            ui.copy(allSteps = ui.allSteps.filter { it != CheckInStep.Medicines || anyDose })
+                .let { it.goTo(it.firstOpen()) }
         }
     }
 
-    private fun firstOpen(steps: List<CheckInStep>, answers: Map<String, CheckInAnswer>): CheckInPage {
+    private fun CheckInUiState.firstOpen(change: Boolean = false): CheckInPage {
         val index = steps.indexOfFirst { it is CheckInStep.Question && it.id !in answers }
-        return if (index >= 0) CheckInPage.Step(index) else CheckInPage.Review
+        return if (index >= 0) CheckInPage.Step(index, change) else CheckInPage.Review
     }
 
-    private fun CheckInUiState.goTo(page: CheckInPage) =
-        copy(page = page, answerNeeded = false, notSent = false, questionsChanged = false)
+    private fun CheckInUiState.goTo(page: CheckInPage): CheckInUiState {
+        val next = copy(page = page, answerNeeded = false, notSent = false, questionsChanged = false)
+        val taken = (next.step as? CheckInStep.WoundPhoto)?.let { answers[it.id] } == CheckInAnswer.Photo(taken = true)
+        return next.copy(photoStage = if (taken && photo != null) PhotoStage.CHECK else PhotoStage.ASK)
+    }
 
     /** Keeps the answer on the phone straight away. */
     fun answer(answer: CheckInAnswer) {
@@ -228,14 +266,23 @@ constructor(
                 saveDoses()
             }
             local.update { now ->
-                val last = page.index == now.steps.lastIndex
-                now.goTo(if (page.change || last) CheckInPage.Review else CheckInPage.Step(page.index + 1))
+                now.goTo(
+                    when {
+                        // A changed answer can call for one more question, for example where it hurts.
+                        page.change -> now.firstOpen(change = true)
+
+                        page.index == now.steps.lastIndex -> CheckInPage.Review
+
+                        else -> CheckInPage.Step(page.index + 1)
+                    },
+                )
             }
         }
     }
 
     fun back() {
         if (local.value.sending) return
+        if (local.value.step is CheckInStep.WoundPhoto && backFromPhoto()) return
         local.update { ui ->
             when (val page = ui.page) {
                 is CheckInPage.Step ->
@@ -254,6 +301,74 @@ constructor(
         }
         // Back at the start: "Continue" goes on with the answers so far.
         refresh()
+    }
+
+    /** Inside the photo's own screens. False: on to the question before. */
+    private fun backFromPhoto(): Boolean {
+        val ui = local.value
+        when {
+            ui.photoStage == PhotoStage.CHECK && ui.photo?.isNew == true ->
+                viewModelScope.launch {
+                    val kept = keptPhoto()
+                    local.update { it.copy(photo = kept, photoStage = it.stageWithout(kept)) }
+                }
+
+            ui.photoStage == PhotoStage.CHECK || ui.photoStage == PhotoStage.ASK -> return false
+
+            else -> local.update { it.copy(photoStage = it.stageWithout(it.photo)) }
+        }
+        return true
+    }
+
+    private fun CheckInUiState.stageWithout(photo: TakenPhoto?) =
+        if (photo == null) PhotoStage.ASK else PhotoStage.CHECK
+
+    /** "I agree": from now on, the check-in may ask for a photo. */
+    fun agreeToPhotos() {
+        viewModelScope.launch { photos.agree() }
+    }
+
+    /** After "Take photo". [allowed]: the phone lets the app use its camera. */
+    fun openCamera(allowed: Boolean) =
+        local.update { it.copy(photoStage = if (allowed) PhotoStage.CAMERA else PhotoStage.NOT_ALLOWED) }
+
+    /** Back from the phone's settings. */
+    fun cameraAllowed() = local.update {
+        if (it.photoStage == PhotoStage.NOT_ALLOWED) it.copy(photoStage = PhotoStage.ASK) else it
+    }
+
+    /** Null: the camera did not work. A photo that comes after the camera was closed is not used. */
+    fun photoTaken(jpeg: ByteArray?) = local.update {
+        when {
+            it.photoStage != PhotoStage.CAMERA -> it
+            jpeg == null -> it.copy(photoStage = PhotoStage.FAILED)
+            else -> it.copy(photo = TakenPhoto(jpeg, isNew = true), photoStage = PhotoStage.CHECK)
+        }
+    }
+
+    fun usePhoto() {
+        val photo = local.value.photo ?: return
+        viewModelScope.launch {
+            if (photo.isNew) {
+                try {
+                    photos.keep(photo.jpeg)
+                } catch (_: IOException) {
+                    // For example, no space left on the phone.
+                    local.update { it.copy(photo = null, photoStage = PhotoStage.FAILED) }
+                    return@launch
+                }
+                local.update { it.copy(photo = TakenPhoto(photo.jpeg, isNew = false)) }
+            }
+            next(CheckInAnswer.Photo(taken = true))
+        }
+    }
+
+    fun skipPhoto() {
+        viewModelScope.launch {
+            photos.delete()
+            local.update { it.copy(photo = null) }
+            next(CheckInAnswer.Photo(taken = false))
+        }
     }
 
     fun change(index: Int) = local.update { it.goTo(CheckInPage.Step(index, change = true)) }
@@ -289,27 +404,78 @@ constructor(
             local.update { it.copy(sending = false) }
             when (result) {
                 is SendCheckInResult.Received -> {
+                    val photo = photoWaits()
                     val ask = reminders.choice.value.on && !reminders.canNotify() && !reminders.asked()
                     local.update {
                         it.goTo(CheckInPage.Received(result.message)).copy(
-                            today = CheckInToday.Done(it.surgeryDay),
+                            today = CheckInToday.Done(it.surgeryDay, photo),
                             reminder = if (ask) ReminderQuestion.ASK else ReminderQuestion.NONE,
                             reminderTime = reminders.choice.value.time,
                         )
                     }
+                    if (photo) sendPhoto(result.message)
                 }
 
-                SendCheckInResult.AlreadyReceived ->
+                SendCheckInResult.AlreadyReceived -> {
+                    val photo = photoWaits()
                     local.update {
                         it.goTo(CheckInPage.Home)
-                            .copy(today = CheckInToday.Done(it.surgeryDay), alreadyReceived = true)
+                            .copy(today = CheckInToday.Done(it.surgeryDay, photo), alreadyReceived = true)
                     }
+                }
 
                 SendCheckInResult.NotSent -> local.update { it.copy(notSent = true) }
 
                 SendCheckInResult.QuestionsChanged -> loadChangedQuestions()
 
                 SendCheckInResult.NoLongerToday -> startAgain()
+            }
+        }
+    }
+
+    private suspend fun photoWaits() = (repository.onPhone.first() as? CheckInToday.Done)?.photoWaiting == true
+
+    /** "Try again", or "Send the photo" on the start of the tab, where there is no message. */
+    fun sendPhoto() = sendPhoto((local.value.page as? CheckInPage.PhotoNotSent)?.message)
+
+    private fun sendPhoto(message: String?) {
+        if (sendingPhoto?.isActive == true) return
+        local.update { it.goTo(CheckInPage.SendingPhoto(message)).copy(photoProgress = 0f) }
+        sendingPhoto =
+            viewModelScope.launch {
+                val result = photos.send { sent -> local.update { it.copy(photoProgress = sent) } }
+                local.update {
+                    val done = CheckInToday.Done(it.surgeryDay)
+                    when (result) {
+                        SendPhotoResult.Received ->
+                            it.goTo(CheckInPage.Received(message.orEmpty(), photo = true)).copy(today = done)
+
+                        SendPhotoResult.NotSent -> it.goTo(CheckInPage.PhotoNotSent(message))
+
+                        is SendPhotoResult.Refused ->
+                            it.goTo(CheckInPage.PhotoNotSent(message, result.message.orEmpty())).copy(today = done)
+
+                        SendPhotoResult.Gone -> it.goTo(CheckInPage.Home).copy(today = null)
+                    }
+                }
+                if (result == SendPhotoResult.Gone) load()
+            }
+    }
+
+    /** If the photo did arrive, sending it again saves it only once. */
+    fun stopSendingPhoto() {
+        val page = local.value.page as? CheckInPage.SendingPhoto ?: return
+        sendingPhoto?.cancel()
+        local.update { it.goTo(CheckInPage.PhotoNotSent(page.message)) }
+    }
+
+    fun goOnWithoutPhoto() {
+        val message = (local.value.page as? CheckInPage.PhotoNotSent)?.message
+        viewModelScope.launch {
+            photos.delete()
+            local.update {
+                it.goTo(if (message == null) CheckInPage.Home else CheckInPage.Received(message))
+                    .copy(today = CheckInToday.Done(it.surgeryDay), photo = null)
             }
         }
     }

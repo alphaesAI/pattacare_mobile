@@ -130,4 +130,6 @@ data class CheckInEntity(
     val answers: String,
     @ColumnInfo(name = "surgery_day") val surgeryDay: Int?,
     val done: Boolean,
+    /** The answers were received, and the wound photo of [submissionId] still has to be sent. */
+    @ColumnInfo(name = "photo_waiting", defaultValue = "0") val photoWaiting: Boolean = false,
 )

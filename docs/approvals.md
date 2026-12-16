@@ -6,7 +6,7 @@ Server security problems are not listed here, because this repository is public.
 
 **Status:** Waiting · Approved · Done · Refused
 
-Management approved all items (A1 to A18) on 14 December 2026. The team then chose to do A1 to A6, A9, A10, A14 and part 2 of A17 first; the others are on hold until the team says so.
+Management approved A1 to A18 on 14 December 2026. A19 to A21 are new and wait for an answer. The team then chose to do A1 to A6, A9, A10, A14 and part 2 of A17 first; the others are on hold until the team says so.
 
 ## Summary
 
@@ -30,6 +30,9 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | A16 | A1 Sign-in | The hospital phone number the app shows | Approved; on hold |
 | A17 | A1 Sign-in | How a forgotten password is reset | Part 2 done (15 Dec 2026); part 1 on hold |
 | A18 | A2 Medicines | Google Play's declaration for exact-time medicine reminders | Approved; on hold |
+| A19 | A9 Wound photo | The rules for wound photos: who looks, how soon, how long they are kept | Waiting |
+| A20 | A9 Wound photo | The access rule lets patients save and read their own wound photos | Waiting |
+| A21 | A9 Pain map | A doctor confirms the 16 places on the pain map | Waiting |
 
 ## Step B3: patient sign-in
 
@@ -159,7 +162,7 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | | |
 | --- | --- |
 | **What** | In the main PattaCare system: an alert to the care team when a reading is very high or very low, and readings from the app marked "patient reported" on the dashboard |
-| **Why** | Readings are saved now and already appear on the dashboard, but nobody is told about a dangerous one. Patient readings should be clearly told apart from nurse readings. |
+| **Why** | Readings are saved in Medplum now, but the dashboard does not show them: its "Vitals & Trends" shows only values from the check-in. And nobody is told about a dangerous one. Patient readings should be clearly told apart from nurse readings. (Corrected on 16 December 2026: this line wrongly said that the dashboard already shows them.) |
 | **What changes** | Code in the main PattaCare project, not in this repository. The "very high/low" alert limits need a doctor (as in A10). |
 | **Risk** | Medium. Too many alerts are ignored; too few miss problems. |
 | **How to undo** | Turn the alert rule off |
@@ -252,3 +255,41 @@ Management approved all items (A1 to A18) on 14 December 2026. The team then cho
 | **How to undo** | Remove the permission in a new version |
 | **When needed** | Before the first release on Google Play |
 | **Status** | Approved; on hold for now |
+
+## Step A9: pain map and wound photo
+
+### A19. The rules for wound photos
+
+| | |
+| --- | --- |
+| **What** | The hospital decides: who looks at the photos, how soon, how long they are kept, and who deletes one when a patient asks. It also checks the text the patient agrees to. |
+| **Why** | A photo of a body is private health data. Patients must know what happens to it, and the app's promises must be true. |
+| **What the app says now (draft)** | "Only your care team at the hospital" sees it. It is kept "in your hospital record". "Nobody looks at it right away. If your wound worries you, call the hospital." The patient can "ask the hospital to delete a photo". |
+| **What changes** | Nothing on the server. Possibly the text in the app. |
+| **Risk** | High if unclear: a patient may wait for an answer to a photo nobody saw |
+| **How to undo** | Leave the photo question out. The check-in works without it. |
+| **When needed** | Before the first real patient |
+| **Status** | Waiting |
+
+### A20. Access rule also covers wound photos
+
+| | |
+| --- | --- |
+| **What** | Add to the patient access rule (A3): **create, read and find** their own wound photo documents (DocumentReference, only the type "wound photo", only those they made themselves), and **create** the picture itself (Binary) |
+| **Why** | Without it, Medplum refuses the photo |
+| **What changes on the server** | The AccessPolicy from A3 gets these two resource types. A backup is made first. |
+| **Risk** | Low. Patients cannot change or delete a photo, and cannot see other documents about them or photos of others. |
+| **How to undo** | Remove the two resource types from the AccessPolicy |
+| **Result so far** | Tried on a practice copy with made-up patients, all passed. Details in [the step file](steps/a9-pain-map-and-wound-photo.md). |
+| **Status** | Waiting |
+
+### A21. The places on the pain map
+
+| | |
+| --- | --- |
+| **What** | A doctor checks the 16 places: 6 on the belly, then head, chest, shoulders, arms, legs, upper back and lower back |
+| **Why** | Which places matter after an operation is a medical question |
+| **What changes** | Nothing on the server. The list is in the backend and the app. |
+| **Risk** | Low |
+| **How to undo** | Change the list, or leave the question out |
+| **Status** | Waiting |

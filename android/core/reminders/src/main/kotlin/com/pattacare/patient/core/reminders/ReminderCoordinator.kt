@@ -1,5 +1,6 @@
 package com.pattacare.patient.core.reminders
 
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
@@ -30,6 +31,7 @@ constructor(
     private val repository: MedicineRepository,
     private val readings: ReadingRepository,
     private val phoneData: PhoneData,
+    private val photos: WoundPhotos,
     private val reminders: Reminders,
     private val checkInReminders: CheckInReminders,
     private val work: BackgroundWork,
@@ -53,6 +55,7 @@ constructor(
     private suspend fun whileSignedIn() = coroutineScope {
         work.stopRemovingOldUnsent()
         work.refreshDaily()
+        work.deleteOldPhotosDaily(photos.untilMidnight())
         launch {
             readings.snapshot.collectLatest { snapshot ->
                 if (snapshot.readings.any { it.sending == Sending.WAITING }) work.sendReadingsSoon()

@@ -417,6 +417,20 @@ class MedplumClient:
         )
         return self._expect(response, 200, 201), response.status_code == 201
 
+    async def create_binary(
+        self, access_token: str, data: bytes, content_type: str, belongs_to: str
+    ) -> str:
+        """Save a file with the patient's token and return its address for an Attachment. Medplum
+        then shows the file only to those who may see `belongs_to`."""
+        response = await self._as_patient(
+            access_token,
+            "POST",
+            FHIR + "Binary",
+            content=data,
+            headers={"Content-Type": content_type, "X-Security-Context": belongs_to},
+        )
+        return f"Binary/{self._expect(response, 200, 201)['id']}"
+
     async def read(
         self, access_token: str, resource_type: str, resource_id: str
     ) -> dict[str, Any] | None:

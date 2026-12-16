@@ -3,6 +3,8 @@ package com.pattacare.patient.core.data
 import com.pattacare.patient.core.data.checkin.CheckInRepositoryTest
 import com.pattacare.patient.core.data.checkin.CheckInToday
 import com.pattacare.patient.core.data.checkin.DefaultCheckInRepository
+import com.pattacare.patient.core.data.checkin.HospitalDay
+import com.pattacare.patient.core.data.checkin.MemoryPhotoFile
 import com.pattacare.patient.core.data.checkin.SendCheckInResult
 import com.pattacare.patient.core.data.medicines.AnswerResult
 import com.pattacare.patient.core.data.medicines.DefaultMedicineRepository
@@ -67,7 +69,12 @@ class UnreadableRepliesTest {
     }
     private val checkInDao = CheckInRepositoryTest.MemoryDao()
     private val checkIns by lazy {
-        DefaultCheckInRepository(NetworkModule.checkInApi(config, client), checkInDao, medicines, clock)
+        DefaultCheckInRepository(
+            NetworkModule.checkInApi(config, client),
+            checkInDao,
+            MemoryPhotoFile(),
+            HospitalDay(medicines, clock),
+        )
     }
     private val store = MemoryStore()
 

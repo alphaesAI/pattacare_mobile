@@ -7,6 +7,7 @@ import com.pattacare.patient.core.network.CheckInApi
 import com.pattacare.patient.core.network.MedicinesApi
 import com.pattacare.patient.core.network.NetworkConfig
 import com.pattacare.patient.core.network.PattacareApi
+import com.pattacare.patient.core.network.PhotoApi
 import com.pattacare.patient.core.network.ReadableReplies
 import com.pattacare.patient.core.network.ReadingsApi
 import com.pattacare.patient.core.network.TokenAuthenticator
@@ -81,6 +82,12 @@ object NetworkModule {
     @Singleton
     fun checkInApi(config: NetworkConfig, client: OkHttpClient): CheckInApi =
         retrofit(config, client).create(CheckInApi::class.java)
+
+    /** A photo may take long on a slow connection. It goes on as long as anything still moves. */
+    @Provides
+    @Singleton
+    fun photoApi(config: NetworkConfig, client: OkHttpClient): PhotoApi =
+        retrofit(config, client.newBuilder().callTimeout(Duration.ofMinutes(5)).build()).create(PhotoApi::class.java)
 
     @Provides
     @Singleton

@@ -16,6 +16,9 @@
           "DRAIN_COLOR",
           "TEMPERATURE",
           "HEART_RATE",
+          "PAIN_LOCATION",
+          "WOUND_ISSUES",
+          "WOUND_PHOTO",
           "medicines",
           "review"
         ]
@@ -159,6 +162,115 @@
         ]
       },
       {
+        "id": "PAIN_LOCATION",
+        "component": "PainMap",
+        "questionId": "PAIN_LOCATION",
+        "label": "Where does it hurt?",
+        "shortLabel": "Where it hurts",
+        "required": true,
+        "value": {
+          "@path": "/answers/PAIN_LOCATION"
+        },
+        "notSure": "not-sure",
+        "choices": [
+          {
+            "code": "belly_upper_right",
+            "label": "Upper right belly"
+          },
+          {
+            "code": "belly_upper_middle",
+            "label": "Upper middle belly"
+          },
+          {
+            "code": "belly_upper_left",
+            "label": "Upper left belly"
+          },
+          {
+            "code": "belly_lower_right",
+            "label": "Lower right belly"
+          },
+          {
+            "code": "belly_navel",
+            "label": "Around the navel"
+          },
+          {
+            "code": "belly_lower_left",
+            "label": "Lower left belly"
+          },
+          {
+            "code": "head",
+            "label": "Head"
+          },
+          {
+            "code": "chest",
+            "label": "Chest"
+          },
+          {
+            "code": "shoulder_right",
+            "label": "Right shoulder"
+          },
+          {
+            "code": "shoulder_left",
+            "label": "Left shoulder"
+          },
+          {
+            "code": "arm_right",
+            "label": "Right arm"
+          },
+          {
+            "code": "arm_left",
+            "label": "Left arm"
+          },
+          {
+            "code": "leg_right",
+            "label": "Right leg"
+          },
+          {
+            "code": "leg_left",
+            "label": "Left leg"
+          },
+          {
+            "code": "back_upper",
+            "label": "Upper back"
+          },
+          {
+            "code": "back_lower",
+            "label": "Lower back"
+          }
+        ],
+        "askWhen": {
+          "questionId": "PAIN_LEVEL",
+          "above": 0
+        }
+      },
+      {
+        "id": "WOUND_ISSUES",
+        "component": "YesNo",
+        "questionId": "WOUND_ISSUES",
+        "label": "Is your wound red, swollen, open or leaking?",
+        "shortLabel": "Wound problem",
+        "required": true,
+        "value": {
+          "@path": "/answers/WOUND_ISSUES"
+        },
+        "notSure": "not-sure"
+      },
+      {
+        "id": "WOUND_PHOTO",
+        "component": "WoundPhoto",
+        "questionId": "WOUND_PHOTO",
+        "label": "Please take a clear photo of your wound",
+        "shortLabel": "Wound photo",
+        "required": false,
+        "value": {
+          "@path": "/answers/WOUND_PHOTO"
+        },
+        "askWhen": {
+          "questionId": "WOUND_ISSUES",
+          "equals": true
+        }
+      },
+      {
         "id": "medicines",
         "component": "MedicineChecklist"
       },
@@ -173,13 +285,16 @@
           "OTHER_CONCERNS",
           "DRAIN_COLOR",
           "TEMPERATURE",
-          "HEART_RATE"
+          "HEART_RATE",
+          "PAIN_LOCATION",
+          "WOUND_ISSUES",
+          "WOUND_PHOTO"
         ],
         "onSubmit": {
           "event": {
             "name": "submit",
             "context": {
-              "checkinId": "aaf10a07a619f4439fead349334a4f0d",
+              "checkinId": "2e54173b1259b9029f624177caf46c95",
               "answers": {
                 "@path": "/answers"
               }

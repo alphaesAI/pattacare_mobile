@@ -2,8 +2,11 @@ package com.pattacare.patient.feature.checkin
 
 import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.checkin.CheckInToday
+import com.pattacare.patient.core.data.checkin.PhotoSharing
 import com.pattacare.patient.core.data.checkin.SavedCheckIn
 import com.pattacare.patient.core.data.checkin.SendCheckInResult
+import com.pattacare.patient.core.data.checkin.SendPhotoResult
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
 import com.pattacare.patient.core.data.medicines.PendingAnswer
@@ -11,6 +14,8 @@ import com.pattacare.patient.core.data.medicines.RefreshResult
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.AnswerChoice
 import com.pattacare.patient.core.model.AnswerUnit
+import com.pattacare.patient.core.model.AskWhen
+import com.pattacare.patient.core.model.BodyPlaces
 import com.pattacare.patient.core.model.CheckInAnswer
 import com.pattacare.patient.core.model.CheckInForm
 import com.pattacare.patient.core.model.CheckInStep
@@ -23,9 +28,11 @@ import com.pattacare.patient.core.model.SessionState
 import com.pattacare.patient.core.model.SkipReason
 import com.pattacare.patient.core.reminders.CheckInReminder
 import com.pattacare.patient.core.reminders.CheckInReminderSettings
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import java.io.IOException
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
@@ -75,6 +82,28 @@ val PULSE =
     )
 val WORDS = CheckInStep.ShortText("WORDS", "Anything else you want to tell us?", "Anything else", false, 300)
 
+val PLACES =
+    CheckInStep.PainMap(
+        "PLACES",
+        "Where does it hurt?",
+        "Where it hurts",
+        true,
+        AskWhen.PainAbove("PAIN", 0),
+        BodyPlaces.ALL.map { AnswerChoice(it, "Place $it") },
+    )
+val WOUND = CheckInStep.YesNo("WOUND", "Is your wound red or open?", "Wound problem", true)
+val PHOTO =
+    CheckInStep.WoundPhoto(
+        "PHOTO",
+        "Please take a clear photo of your wound",
+        "Wound photo",
+        false,
+        AskWhen.Answered("WOUND", true),
+    )
+
+/** With the two questions that depend on an answer. */
+val PICTURE_STEPS = listOf(PAIN, PLACES, FEVER, WOUND, PHOTO)
+
 val STEPS = listOf(PAIN, FEVER, CHILLS, DRAIN, TEMPERATURE, PULSE, WORDS, CheckInStep.Medicines)
 
 fun checkIn(steps: List<CheckInStep> = STEPS, answers: Map<String, CheckInAnswer> = emptyMap(), surgeryDay: Int? = 6) =
@@ -104,6 +133,44 @@ class FakeRepository : CheckInRepository {
     override suspend fun send() = result
 
     override suspend fun clear(keepUnsent: Boolean) = Unit
+}
+
+/** The wound photo and the patient's choice, in memory. */
+class FakeWoundPhotos : WoundPhotos {
+    override val sharing = MutableStateFlow(PhotoSharing(NOW))
+    var saved: ByteArray? = null
+    var full = false
+    var result: SendPhotoResult = SendPhotoResult.Received
+    var gate: CompletableDeferred<Unit>? = null
+    var sends = 0
+
+    override suspend fun agree() = sharing.update { PhotoSharing(NOW) }
+
+    override suspend fun setSharing(on: Boolean) = sharing.update { it.copy(on = on) }
+
+    override suspend fun photo() = saved
+
+    override suspend fun keep(jpeg: ByteArray) {
+        if (full) throw IOException("no space left")
+        saved = jpeg
+    }
+
+    override suspend fun delete() {
+        saved = null
+    }
+
+    override suspend fun send(onProgress: (Float) -> Unit): SendPhotoResult {
+        sends++
+        onProgress(0.5f)
+        gate?.await()
+        return result
+    }
+
+    override suspend fun deleteOld() = error("not used")
+
+    override suspend fun untilMidnight() = error("not used")
+
+    override suspend fun forget() = error("not used")
 }
 
 class FakeMedicines : MedicineRepository {

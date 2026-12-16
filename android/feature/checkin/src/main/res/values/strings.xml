@@ -52,6 +52,86 @@
     <string name="checkin_pain_number">%1$d, %2$s</string>
     <string name="checkin_pain_value">%1$d of 10</string>
 
+    <string name="checkin_map_tap">Tap every place that hurts.</string>
+    <string name="checkin_map_choose">Choose every place that hurts.</string>
+    <string name="checkin_map_where_else">Where else does it hurt?</string>
+    <string name="checkin_map_needed">Please choose a place, or “I\'m not sure”.</string>
+    <string name="checkin_map_your_right">Your right</string>
+    <string name="checkin_map_your_left">Your left</string>
+    <string name="checkin_map_somewhere_else">It hurts somewhere else</string>
+    <string name="checkin_map_list">Choose from a list</string>
+    <string name="checkin_map_turn_front">Front</string>
+    <string name="checkin_map_turn_back">Back</string>
+    <string name="checkin_map_belly">Belly</string>
+    <string name="checkin_map_front">Front and sides</string>
+    <string name="checkin_map_back">Back</string>
+    <plurals name="checkin_map_belly_places">
+        <item quantity="one">Belly: %1$d place</item>
+        <item quantity="other">Belly: %1$d places</item>
+    </plurals>
+    <string name="checkin_map_belly_opens">Opens the belly picture</string>
+    <string name="checkin_map_remove">Remove: %1$s</string>
+
+    <string name="checkin_photo_agree_title">Share a photo of your wound?</string>
+    <string name="checkin_photo_who_title">Who can see it</string>
+    <string name="checkin_photo_who">Only your care team at the hospital.</string>
+    <string name="checkin_photo_where_title">Where it is kept</string>
+    <string name="checkin_photo_where">In your hospital record. It is not saved in your phone\'s gallery.</string>
+    <string name="checkin_photo_what_title">What to show</string>
+    <string name="checkin_photo_what">Only the wound. Please do not show your face.</string>
+    <string name="checkin_photo_decide_title">You decide</string>
+    <string name="checkin_photo_decide">You can skip the photo. You can stop sharing in Profile, and ask the hospital to delete a photo.</string>
+    <string name="checkin_photo_agree">I agree</string>
+    <string name="checkin_photo_disagree">No, skip the photo</string>
+    <string name="checkin_photo_not_right_away">Nobody looks at it right away</string>
+    <string name="checkin_photo_call">If your wound worries you, call the hospital.</string>
+
+    <string name="checkin_photo_because">Asked because of your wound problem</string>
+    <string name="checkin_photo_frame">Place the wound inside the frame</string>
+    <string name="checkin_photo_light">Use good light</string>
+    <string name="checkin_photo_steady">Hold the phone steady</string>
+    <string name="checkin_photo_agreed_on">You agreed to share wound photos on %1$s. You can change this in Profile.</string>
+    <string name="checkin_photo_take">Take photo</string>
+    <string name="checkin_photo_skip">Skip the photo</string>
+    <string name="checkin_photo_check_title">Is the photo clear?</string>
+    <string name="checkin_photo_yours">Your photo</string>
+    <string name="checkin_photo_check_whole">The whole wound is in the photo</string>
+    <string name="checkin_photo_check_sharp">It is not blurred and not too dark</string>
+    <string name="checkin_photo_check_face">Your face is not in the photo</string>
+    <string name="checkin_photo_use">Use this photo</string>
+    <string name="checkin_photo_again">Take it again</string>
+    <string name="checkin_photo_one">1 photo</string>
+    <string name="checkin_photo_none">No photo</string>
+
+    <string name="checkin_camera_close">Close the camera</string>
+    <string name="checkin_camera_light">Light</string>
+    <string name="checkin_camera_shutter">Take the photo</string>
+    <string name="checkin_camera_title">The app cannot use the camera</string>
+    <string name="checkin_camera_allow_title">Allow the camera</string>
+    <string name="checkin_camera_allow">Open the phone settings, tap Permissions, then Camera, and choose Allow.</string>
+    <string name="checkin_camera_settings">Open phone settings</string>
+    <string name="checkin_camera_failed_title">The photo did not work</string>
+    <string name="checkin_camera_failed">Close other apps that use the camera, then try again.</string>
+    <string name="checkin_camera_without">You can also go on without a photo.</string>
+
+    <string name="checkin_photo_answers_received">Your answers were received</string>
+    <string name="checkin_photo_being_sent">Now your photo is being sent.</string>
+    <string name="checkin_photo_percent">%1$d%%</string>
+    <string name="checkin_photo_sending">Sending your photo</string>
+    <string name="checkin_photo_keep_open">Please keep the app open.</string>
+    <string name="checkin_photo_stop">Stop sending the photo</string>
+    <string name="checkin_photo_only_missing">Only the photo is missing.</string>
+    <string name="checkin_photo_not_sent">The photo was not sent</string>
+    <string name="checkin_photo_not_sent_body">Try again, or go on without it. The photo stays on this phone until midnight, then it is deleted.</string>
+    <string name="checkin_photo_refused">The photo cannot be used.</string>
+    <string name="checkin_photo_go_on">Go on without the photo</string>
+    <string name="checkin_photo_received">Your answers and your photo were received.</string>
+    <string name="checkin_photo_not_looked_at">Nobody looks at your photo right away</string>
+    <string name="checkin_photo_call_or_unwell">If your wound worries you or you feel very unwell, call the hospital.</string>
+    <string name="checkin_photo_waiting_title">Your wound photo was not sent</string>
+    <string name="checkin_photo_waiting_body">It stays on this phone until midnight, then it is deleted.</string>
+    <string name="checkin_photo_send">Send the photo</string>
+
     <string name="checkin_drain_hint">Choose the closest one.</string>
     <string name="checkin_temperature_hint">Use the buttons or the slider, or tap the number to type.</string>
     <string name="checkin_number_hint">Use the buttons, or tap the number to type.</string>

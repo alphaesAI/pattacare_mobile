@@ -3,6 +3,9 @@ package com.pattacare.patient.ui.profile
 import com.pattacare.patient.core.data.ServerRepository
 import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.checkin.CheckInToday
+import com.pattacare.patient.core.data.checkin.PhotoSharing
+import com.pattacare.patient.core.data.checkin.SendPhotoResult
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.MedicinesSnapshot
 import com.pattacare.patient.core.data.medicines.PendingAnswer
@@ -38,6 +41,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 
@@ -123,6 +127,40 @@ class ProfileViewModelTest {
         override suspend fun clear(keepUnsent: Boolean) = Unit
     }
 
+    /** The wound photo and the patient's choice, in memory. */
+    private class FakeWoundPhotos(agreedAt: Instant? = null) : WoundPhotos {
+        override val sharing = MutableStateFlow(PhotoSharing(agreedAt))
+        var saved: ByteArray? = null
+        var oldDeleted = 0
+        var forgotten = false
+
+        override suspend fun agree() = sharing.update { PhotoSharing(Instant.EPOCH) }
+
+        override suspend fun setSharing(on: Boolean) = sharing.update { it.copy(on = on) }
+
+        override suspend fun photo() = saved
+
+        override suspend fun keep(jpeg: ByteArray) {
+            saved = jpeg
+        }
+
+        override suspend fun delete() {
+            saved = null
+        }
+
+        override suspend fun send(onProgress: (Float) -> Unit): SendPhotoResult = error("not used")
+
+        override suspend fun deleteOld() {
+            oldDeleted++
+        }
+
+        override suspend fun untilMidnight(): Duration = Duration.ofHours(3)
+
+        override suspend fun forget() {
+            forgotten = true
+        }
+    }
+
     /** The reminder settings in memory. [notify]: the phone allows notifications. */
     private class FakeReminders(var notify: Boolean = false) : CheckInReminderSettings {
         override val choice = MutableStateFlow(CheckInReminder())
@@ -146,6 +184,7 @@ class ProfileViewModelTest {
     private val checkIn = FakeCheckInRepository()
     private val medicines = FakeMedicines()
     private val readings = FakeReadings()
+    private val photos = FakeWoundPhotos(Instant.parse("2026-12-16T04:30:00Z"))
 
     private fun answer(sending: Sending) =
         PendingAnswer(RecordedAnswer(DoseAnswer.TAKEN, Instant.EPOCH, null), sending, null)
@@ -173,8 +212,9 @@ class ProfileViewModelTest {
             ProfileViewModel(
                 FakeServer(ServerStatus.Online("0.1.0")),
                 session,
-                DefaultPhoneData(medicines, readings, checkIn),
+                DefaultPhoneData(medicines, readings, checkIn, photos),
                 reminders,
+                photos,
             )
 
         assertEquals(ConnectionState.Checking, viewModel.connection.value)
@@ -188,8 +228,9 @@ class ProfileViewModelTest {
             ProfileViewModel(
                 FakeServer(ServerStatus.Offline),
                 session,
-                DefaultPhoneData(medicines, readings, checkIn),
+                DefaultPhoneData(medicines, readings, checkIn, photos),
                 reminders,
+                photos,
             )
         assertEquals(true, viewModel.remindersBlocked.value)
 
@@ -204,9 +245,29 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `sharing wound photos can be turned off`() = runTest(dispatcher) {
+        val viewModel =
+            ProfileViewModel(
+                FakeServer(ServerStatus.Offline),
+                session,
+                DefaultPhoneData(medicines, readings, checkIn, photos),
+                reminders,
+                photos,
+            )
+        advanceUntilIdle()
+        assertEquals(true, viewModel.photoSharing.value.agreed)
+
+        viewModel.setPhotoSharing(false)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.photoSharing.value.agreed)
+    }
+
+    @Test
     fun `try again checks once more`() = runTest(dispatcher) {
         val server = FakeServer(ServerStatus.Offline)
-        val viewModel = ProfileViewModel(server, session, DefaultPhoneData(medicines, readings, checkIn), reminders)
+        val viewModel =
+            ProfileViewModel(server, session, DefaultPhoneData(medicines, readings, checkIn, photos), reminders, photos)
         advanceUntilIdle()
         server.answer = ServerStatus.Online("0.1.0")
 
@@ -223,8 +284,9 @@ class ProfileViewModelTest {
             ProfileViewModel(
                 FakeServer(ServerStatus.Online("0.1.0")),
                 session,
-                DefaultPhoneData(medicines, readings, checkIn),
+                DefaultPhoneData(medicines, readings, checkIn, photos),
                 reminders,
+                photos,
             )
         advanceUntilIdle()
 
@@ -239,8 +301,9 @@ class ProfileViewModelTest {
             ProfileViewModel(
                 FakeServer(ServerStatus.Offline),
                 session,
-                DefaultPhoneData(medicines, readings, checkIn),
+                DefaultPhoneData(medicines, readings, checkIn, photos),
                 reminders,
+                photos,
             )
         advanceUntilIdle()
         assertEquals(false, viewModel.unsent.value)

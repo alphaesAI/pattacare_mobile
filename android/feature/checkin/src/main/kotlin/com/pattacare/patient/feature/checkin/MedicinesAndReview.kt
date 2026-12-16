@@ -23,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -194,6 +195,9 @@ private fun AnswerRow(step: CheckInStep, state: CheckInUiState, enabled: Boolean
             (answer as? CheckInAnswer.Choice)?.takeIf { (step as? CheckInStep.Choices)?.drain == true }
                 ?.let { drainColour(it.code) }
                 ?.let { Box(Modifier.size(16.dp).background(it, CircleShape)) }
+            if (answer == CheckInAnswer.Photo(taken = true)) {
+                state.photo?.let { PhotoPicture(it, Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)), null) }
+            }
             Text(
                 if (question == null) dosesText(state.doses) else answerText(question, answer),
                 style = MaterialTheme.typography.titleMedium,
@@ -222,6 +226,12 @@ private fun answerText(question: CheckInStep.Question, answer: CheckInAnswer?): 
             answer.value.toPlainString(),
             (question as CheckInStep.Measurement).units.first { it.code == answer.unit }.label,
         )
+
+    is CheckInAnswer.Places ->
+        (question as CheckInStep.PainMap).places.filter { it.code in answer.codes }.joinToString(", ") { it.label }
+
+    is CheckInAnswer.Photo ->
+        stringResource(if (answer.taken) R.string.checkin_photo_one else R.string.checkin_photo_none)
 
     is CheckInAnswer.Words -> answer.text.ifBlank { stringResource(R.string.checkin_nothing_added) }
 }

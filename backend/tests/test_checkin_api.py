@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from pattacare_mobile.checkin.cards import NOT_KNOWN, NOT_SURE
+from pattacare_mobile.checkin.cards import CHECKIN_ID_SYSTEM, NOT_KNOWN, NOT_SURE
 from pattacare_mobile.checkin.service import RECEIVED
 from pattacare_mobile.main import create_app
 from tests.conftest import configured_settings
@@ -347,3 +347,42 @@ def test_the_backend_key_is_sent_and_never_logged(
     assert "Check-in handed over and saved" in output
     for secret in (MAIN_KEY, patient_id, "Wound is leaking", "phone-made-id-0002", "PAIN_LEVEL"):
         assert secret not in output
+
+
+# ------------------------------------------------------------------ pain map and wound photo
+
+
+def test_the_pain_map_and_the_photo_in_a_sent_checkin(
+    api: TestClient, main: FakeMainSystem, patient_id: str
+) -> None:
+    main.enrol(patient_id, pictures=True)
+    submission = str(uuid.uuid4())
+    answers = {
+        **GOOD,
+        "PAIN_LOCATION": ["shoulder_right", "belly_upper_middle"],
+        "WOUND_ISSUES": True,
+        "WOUND_PHOTO": "photo",
+    }
+
+    response = send(api, answers, submission_id=submission)
+
+    assert response.status_code == 200, response.text
+    saved = main.saved[submission]["response"]
+    # The photo arrives later and names this ID.
+    assert saved["identifier"] == {"system": CHECKIN_ID_SYSTEM, "value": submission}
+    items = {i["linkId"]: i for i in saved["item"]}
+    assert items["PAIN_LOCATION"]["answer"] == [
+        {"valueString": "belly_upper_middle"},
+        {"valueString": "shoulder_right"},
+    ]
+    assert items["WOUND_PHOTO"]["extension"][0]["valueCode"] == "temp-unknown"
+
+
+def test_places_are_needed_only_when_there_is_pain(
+    api: TestClient, main: FakeMainSystem, patient_id: str
+) -> None:
+    main.enrol(patient_id, pictures=True)
+    answers = {**GOOD, "WOUND_ISSUES": False}
+
+    assert send(api, answers).json()["error"]["code"] == "answers_missing"
+    assert send(api, {**answers, "PAIN_LEVEL": 0}).status_code == 200

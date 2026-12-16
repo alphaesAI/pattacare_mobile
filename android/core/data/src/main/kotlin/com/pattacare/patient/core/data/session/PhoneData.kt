@@ -1,6 +1,7 @@
 package com.pattacare.patient.core.data.session
 
 import com.pattacare.patient.core.data.checkin.CheckInRepository
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.model.Sending
@@ -32,6 +33,7 @@ constructor(
     private val medicines: MedicineRepository,
     private val readings: ReadingRepository,
     private val checkIn: CheckInRepository,
+    private val photos: WoundPhotos,
 ) : PhoneData {
     override val unsent: Flow<Boolean> =
         combine(medicines.snapshot, readings.snapshot, checkIn.unsent) { answers, saved, checkInUnsent ->
@@ -47,6 +49,8 @@ constructor(
     private suspend fun clear(keepUnsent: Boolean) {
         // First, while the hospital's time zone is still known: a check-in belongs to one day.
         checkIn.clear(keepUnsent)
+        // What the patient agreed to belongs to them, so it stays only for their own next sign-in.
+        if (!keepUnsent) photos.forget()
         medicines.clear(keepUnsent)
         readings.clear(keepUnsent)
     }

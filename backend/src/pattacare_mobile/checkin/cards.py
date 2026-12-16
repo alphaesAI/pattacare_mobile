@@ -1,9 +1,13 @@
 """Today's check-in as A2UI cards (https://a2ui.org, version 1.0), and the answers back as FHIR.
 
 The cards come from PattaCare's own card set (the catalogue below), the same set as the earlier
-web design: PainScale, YesNo, ChoiceCards, DrainPicker, Measurement, ShortText, then
-MedicineChecklist and ReviewAnswers. The app draws only these and refuses anything else, so a
-message can never draw something we did not build.
+web design: PainScale, PainMap, YesNo, ChoiceCards, DrainPicker, Measurement, ShortText,
+WoundPhoto, then MedicineChecklist and ReviewAnswers. The app draws only these and refuses
+anything else, so a message can never draw something we did not build.
+
+PainMap and WoundPhoto are asked only when an earlier answer calls for them (`CONDITIONS`). These
+two conditions are the only ones supported. The photo itself is never part of the answers: it
+is sent on its own afterwards (photos.py), so it can never hold up a check-in.
 
 MedicineChecklist holds no answers of the check-in: the app fills it with today's doses and saves
 them as medicine answers (`POST /v1/medicines/doses`), so a dose is never recorded in two places.
@@ -27,10 +31,18 @@ from typing import Any
 
 CATALOG_ID = "https://pattacare.com/a2ui/catalogs/checkin-mobile/v1"
 A2UI_VERSION = "1.0"
+# The phone's one-time ID of a check-in. The photo names its check-in with it.
+CHECKIN_ID_SYSTEM = "https://pattacare.com/fhir/mobile-checkin-id"
 NOT_SURE = "not-sure"  # never the same as "No" or as no answer
 NOT_KNOWN = {
     "url": "http://hl7.org/fhir/StructureDefinition/data-absent-reason",
     "valueCode": "asked-unknown",
+}
+PHOTO, SKIPPED = "photo", "skipped"  # the answers to WoundPhoto
+# The answers say only whether a photo follows. Saying no is the patient's right, not "unknown".
+PHOTO_ANSWERS = {
+    PHOTO: {**NOT_KNOWN, "valueCode": "temp-unknown"},
+    SKIPPED: {**NOT_KNOWN, "valueCode": "asked-declined"},
 }
 
 MAX_QUESTIONS = 50
@@ -68,9 +80,31 @@ DRAIN_LABELS = {
     "bilious": "Green",
 }
 
+# The places on the body picture. Left and right are the patient's own. A question with any other
+# places has no picture, and then no card.
+PAIN_PLACES = {
+    "belly_upper_right": "Upper right belly",
+    "belly_upper_middle": "Upper middle belly",
+    "belly_upper_left": "Upper left belly",
+    "belly_lower_right": "Lower right belly",
+    "belly_navel": "Around the navel",
+    "belly_lower_left": "Lower left belly",
+    "head": "Head",
+    "chest": "Chest",
+    "shoulder_right": "Right shoulder",
+    "shoulder_left": "Left shoulder",
+    "arm_right": "Right arm",
+    "arm_left": "Left arm",
+    "leg_right": "Right leg",
+    "leg_left": "Left leg",
+    "back_upper": "Upper back",
+    "back_lower": "Lower back",
+}
+
 # A few words for the "Is everything correct?" list. Other questions are listed in full.
 SHORT_LABELS = {
     "PAIN_LEVEL": "Pain",
+    "PAIN_LOCATION": "Where it hurts",
     "PAIN_WORSENING": "Pain worse than yesterday",
     "FEVER": "Fever",
     "CHILLS": "Chills or shivering",
@@ -78,6 +112,7 @@ SHORT_LABELS = {
     "VOMITING": "Vomited",
     "ABDOMINAL_PAIN_SWELLING": "More belly pain or swelling",
     "WOUND_ISSUES": "Wound problem",
+    "WOUND_PHOTO": "Wound photo",
     "URINATING_NORMALLY": "Passing urine normally",
     "MOBILITY_AS_EXPECTED": "Moving as expected",
     "TEMPERATURE": "Temperature",
@@ -87,6 +122,32 @@ SHORT_LABELS = {
 }
 
 _WITH_CHOICES = ("ChoiceCards", "DrainPicker")
+
+
+@dataclass(frozen=True)
+class Condition:
+    """The question is asked only after this answer to an earlier question."""
+
+    question_id: str
+    above: int | None = None  # more than this number
+    equals: bool | None = None
+
+    def met(self, answers: dict[str, Any]) -> bool:
+        answer = answers.get(self.question_id)
+        if self.above is not None:
+            return type(answer) is int and answer > self.above
+        return type(answer) is bool and answer is self.equals
+
+
+# The questions that must have a condition, and the only condition each may have.
+CONDITIONS = {
+    "PAIN_LOCATION": Condition("PAIN_LEVEL", above=0),
+    "WOUND_PHOTO": Condition("WOUND_ISSUES", equals=True),
+}
+_ENABLE_WHEN = {
+    "PAIN_LOCATION": [{"question": "PAIN_LEVEL", "operator": ">", "answerInteger": 0}],
+    "WOUND_PHOTO": [{"question": "WOUND_ISSUES", "operator": "=", "answerBoolean": True}],
+}
 
 
 class NoCardError(Exception):
@@ -105,12 +166,14 @@ class Question:
     required: bool = False
     choices: tuple[tuple[str, str], ...] = ()  # (code, label)
     units: tuple[Unit, ...] = ()
+    when: Condition | None = None
 
     def check(self, value: Any) -> Any:
         """The answer to keep. Raises UnusableAnswerError for anything the card does not offer."""
         if value == NOT_SURE and self.component in (
             "YesNo",
             "Measurement",
+            "PainMap",
             *_WITH_CHOICES,
         ):
             return value
@@ -119,6 +182,12 @@ class Question:
         if self.component == "YesNo" and type(value) is bool:
             return value
         if self.component in _WITH_CHOICES and type(value) is str and value in dict(self.choices):
+            return value
+        if self.component == "PainMap" and type(value) is list and value:
+            places = [code for code, _ in self.choices if code in value]
+            if len(places) == len(value):  # nothing unknown, nothing twice
+                return places
+        if self.component == "WoundPhoto" and type(value) is str and value in PHOTO_ANSWERS:
             return value
         if self.component == "ShortText" and type(value) is str:
             # Control characters cannot be stored; joiners stay, because Tamil and emoji need them.
@@ -146,6 +215,21 @@ class Question:
 
     def answered(self, answer: Any) -> bool:
         return answer is not None and answer != ""
+
+
+def _conditional(item: dict[str, Any], link_id: str, text: str, required: bool) -> Question:
+    """The pain map or the wound photo, with exactly the condition and places we know."""
+    if item.get("item") or item.get("enableWhen") != _ENABLE_WHEN[link_id]:
+        raise NoCardError(f"{link_id}: the condition is missing or not the one supported")
+    kind, when = item.get("type"), CONDITIONS[link_id]
+    if link_id == "WOUND_PHOTO" and kind == "attachment" and not item.get("repeats"):
+        return Question(link_id, "WoundPhoto", text, required, when=when)
+    if link_id == "PAIN_LOCATION" and kind == "choice" and item.get("repeats") is True:
+        codes = [(o.get("valueCoding") or {}).get("code") for o in item.get("answerOption") or []]
+        if len(codes) == len(PAIN_PLACES) and set(codes) == set(PAIN_PLACES):
+            places = tuple(PAIN_PLACES.items())
+            return Question(link_id, "PainMap", text, required, choices=places, when=when)
+    raise NoCardError(f"{link_id}: no card for this kind of question")
 
 
 def _choices(item: dict[str, Any]) -> tuple[tuple[str, str], ...]:
@@ -186,6 +270,8 @@ def _question(item: dict[str, Any]) -> Question:
         raise NoCardError("a question has no usable id")
     if not isinstance(label, str) or not label.strip() or len(label) > MAX_LABEL_LENGTH:
         raise NoCardError(f"{link_id}: the question text is not usable")
+    if link_id in CONDITIONS:
+        return _conditional(item, link_id, label.strip(), item.get("required") is True)
     if item.get("enableWhen") or item.get("repeats") or item.get("item"):
         raise NoCardError(
             f"{link_id}: conditional, repeated and grouped questions are not supported"
@@ -215,6 +301,12 @@ def questions_from(questionnaire: dict[str, Any]) -> list[Question]:
     questions = [_question(item) for item in items]
     if not 1 <= len(questions) <= MAX_QUESTIONS or len({q.id for q in questions}) != len(questions):
         raise NoCardError("the questions are missing, too many or listed twice")
+    kinds: dict[str, str] = {}
+    for q in questions:
+        needed = "PainScale" if q.component == "PainMap" else "YesNo"
+        if q.when and kinds.get(q.when.question_id) != needed:
+            raise NoCardError(f"{q.id}: the question it depends on does not come before it")
+        kinds[q.id] = q.component
     return questions
 
 
@@ -239,12 +331,15 @@ def _card(question: Question) -> dict[str, Any]:
         "required": question.required,
         "value": value,
     }
-    if question.component != "ShortText" and question.component != "PainScale":
+    if question.component not in ("ShortText", "PainScale", "WoundPhoto"):
         card["notSure"] = NOT_SURE
     if question.choices:
         card["choices"] = [{"code": code, "label": label} for code, label in question.choices]
     if question.units:
         card["units"] = [asdict(unit) for unit in question.units]
+    if question.when:
+        condition = {k: v for k, v in asdict(question.when).items() if v is not None}
+        card["askWhen"] = {"questionId": condition.pop("question_id"), **condition}
     if question.component == "ShortText":
         card["maxLength"] = MAX_TEXT_ANSWER
     return card
@@ -298,7 +393,10 @@ def checked_answers(
         for question_id, value in answers.items()
         if value is not None
     }
-    missing = [q.id for q in questions if q.required and not q.answered(kept.get(q.id))]
+    asked = [q for q in questions if q.when is None or q.when.met(kept)]
+    # An answer whose question is no longer asked means nothing, e.g. places for "no pain".
+    kept = {q.id: kept[q.id] for q in asked if q.id in kept}
+    missing = [q.id for q in asked if q.required and not q.answered(kept.get(q.id))]
     return kept, missing
 
 
@@ -306,12 +404,18 @@ def response_items(questions: list[Question], answers: dict[str, Any]) -> list[d
     """The answers as QuestionnaireResponse items, as the main system's rule engine reads them."""
     items = []
     for q in questions:
+        if q.when and not q.when.met(answers):
+            continue  # not asked, so FHIR leaves the item out
         item: dict[str, Any] = {"linkId": q.id, "text": q.label}
         answer: Any = answers.get(q.id)
         if not q.answered(answer):
             pass  # not answered: the item says only that it was asked
         elif answer == NOT_SURE and q.component != "ShortText":
             item["extension"] = [NOT_KNOWN]
+        elif q.component == "WoundPhoto":
+            item["extension"] = [PHOTO_ANSWERS[answer]]
+        elif q.component == "PainMap":
+            item["answer"] = [{"valueString": place} for place in answer]
         elif q.component in ("ShortText", *_WITH_CHOICES):
             item["answer"] = [{"valueString": answer}]
         elif q.component == "YesNo":

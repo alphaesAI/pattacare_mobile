@@ -55,6 +55,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.navigation.compose)
+    // The camera inside the app, so a wound photo never reaches the gallery.
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.view)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
 

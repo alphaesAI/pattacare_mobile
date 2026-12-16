@@ -28,6 +28,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [0010](decisions/0010-medicines-work-offline-and-reminders-run-on-the-phone.md) | Medicines work offline, and reminders run on the phone | Accepted |
 | [0011](decisions/0011-hospital-numbers-matched-exactly.md) | Hospital numbers are matched exactly; login emails come from the Patient record | Accepted |
 | [0012](decisions/0012-how-the-backend-runs-on-a-server.md) | How the backend runs on a server: in Docker next to Medplum, behind Nginx | Accepted for the practice; the server waits for approval |
+| [0013](decisions/0013-wound-photos.md) | Photos of the wound: agreed first, sent after the answers, never in the gallery | Accepted; use with real patients waits for approval A19 |
 
 ## Steps
 
@@ -52,6 +53,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A6](steps/a6-unreadable-replies.md) | The app stays open when it gets a reply it cannot read | Done; tested on a real phone |
 | [A7](steps/a7-checkin-reminder.md) | The daily check-in reminder, with its setting in Profile | Done; tested on a real phone with made-up questions |
 | [A8](steps/a8-unsent-answers.md) | Unsent answers stay when the sign-in ends by itself, and medicine answers keep the time of the tap | Done; tested on a real phone with made-up patients |
+| [A9](steps/a9-pain-map-and-wound-photo.md) | Check-in screens, part 2: where it hurts, and a photo of the wound | Done; tested on a real phone with made-up patients; real use waits for A12, A19 and A20 |
 | [B8](steps/b8-ready-for-a-server.md) | The backend is ready for a server: five changes and a full practice | Done on a computer; nothing is on a server |
 
 ## Rules for these documents

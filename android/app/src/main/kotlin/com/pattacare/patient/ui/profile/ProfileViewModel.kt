@@ -3,6 +3,8 @@ package com.pattacare.patient.ui.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pattacare.patient.core.data.ServerRepository
+import com.pattacare.patient.core.data.checkin.PhotoSharing
+import com.pattacare.patient.core.data.checkin.WoundPhotos
 import com.pattacare.patient.core.data.session.PhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Patient
@@ -33,6 +35,7 @@ constructor(
     private val session: SessionRepository,
     phoneData: PhoneData,
     private val reminders: CheckInReminderSettings,
+    private val photos: WoundPhotos,
 ) : ViewModel() {
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.Checking)
     val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
@@ -40,6 +43,10 @@ constructor(
     val patient: StateFlow<Patient?> = session.patient
 
     val reminder: StateFlow<CheckInReminder> = reminders.choice
+
+    /** Whether the check-in may ask for a photo of the wound, and since when. */
+    val photoSharing: StateFlow<PhotoSharing> =
+        photos.sharing.stateIn(viewModelScope, SharingStarted.Eagerly, PhotoSharing())
 
     private val _remindersBlocked = MutableStateFlow(!reminders.canNotify())
 
@@ -71,6 +78,10 @@ constructor(
 
     fun setReminderTime(time: LocalTime) {
         viewModelScope.launch { reminders.setTime(time) }
+    }
+
+    fun setPhotoSharing(on: Boolean) {
+        viewModelScope.launch { photos.setSharing(on) }
     }
 
     fun signOut() = session.signOut()

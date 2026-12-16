@@ -38,6 +38,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 
@@ -49,6 +50,7 @@ class ReminderCoordinatorTest {
     private val repository = FakeMedicineRepository(snapshot(medicine("mr-1", "Amoxicillin 500 mg", "13:00")), clock)
     private val readings = FakeReadingRepository()
     private val checkIn = FakeCheckInRepository()
+    private val photos = FakeWoundPhotos()
     private val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
 
     private class FakeSession(initial: SessionState) : SessionRepository {
@@ -106,7 +108,8 @@ class ReminderCoordinatorTest {
                 session,
                 repository,
                 readings,
-                DefaultPhoneData(repository, readings, checkIn),
+                DefaultPhoneData(repository, readings, checkIn, photos),
+                photos,
                 reminders,
                 checkInReminders,
                 BackgroundWork(context),
@@ -134,6 +137,8 @@ class ReminderCoordinatorTest {
         assertTrue(readings.cleared)
         assertTrue(checkIn.cleared)
         assertTrue(repository.cleared)
+        // The next patient is asked again whether they want to share photos.
+        assertTrue(photos.forgotten)
         assertNull(alarms.peekNextScheduledAlarm())
         // The next patient on this phone starts with the usual time.
         assertEquals(CheckInReminder(), checkInReminders.choice.value)
@@ -150,7 +155,8 @@ class ReminderCoordinatorTest {
             session,
             repository,
             readings,
-            DefaultPhoneData(repository, readings, checkIn),
+            DefaultPhoneData(repository, readings, checkIn, photos),
+            photos,
             reminders,
             CheckInReminders(context, checkIn, repository, reminders, clock),
             BackgroundWork(context),
@@ -168,9 +174,26 @@ class ReminderCoordinatorTest {
         // The reminders show the names of medicines: they stop.
         assertNull(alarms.peekNextScheduledAlarm())
         assertEquals(listOf(WorkInfo.State.ENQUEUED), removingOld())
+        // It is the same patient's agreement, and their photo still goes at midnight.
+        assertFalse(photos.forgotten)
+        val cleanUp = WorkManager.getInstance(context).getWorkInfosForUniqueWork("delete_old_photos").get().single()
+        assertEquals(WorkInfo.State.ENQUEUED, cleanUp.state)
+        assertEquals(Duration.ofMinutes(181).toMillis(), cleanUp.initialDelayMillis)
 
         session.state.value = SessionState.SignedIn
         assertEquals(listOf(WorkInfo.State.CANCELLED), removingOld())
+    }
+
+    @Test
+    fun `an old photo is deleted at night, also when the app is closed`() = runTest {
+        val factory =
+            object : WorkerFactory() {
+                override fun createWorker(appContext: Context, name: String, params: WorkerParameters) =
+                    DeleteOldPhotoWorker(appContext, params, photos)
+            }
+        TestListenableWorkerBuilder<DeleteOldPhotoWorker>(context).setWorkerFactory(factory).build().doWork()
+
+        assertEquals(1, photos.oldDeleted)
     }
 
     @Test
@@ -183,7 +206,7 @@ class ReminderCoordinatorTest {
                         appContext,
                         params,
                         session,
-                        DefaultPhoneData(repository, readings, checkIn),
+                        DefaultPhoneData(repository, readings, checkIn, photos),
                     )
             }
         val worker = TestListenableWorkerBuilder<RemoveOldUnsentWorker>(context).setWorkerFactory(factory).build()

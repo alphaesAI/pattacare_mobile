@@ -930,3 +930,45 @@ ok commit it and push with same PAT, then check CI
 ```text
 ok go ahead, make the publish step start only by hand
 ```
+
+### 148. 18:37
+
+```text
+ok go ahead with the read-only server check
+```
+
+### 149. 18:47
+
+```text
+yes you didthe backup right that is the one had  , use the [server address removed] , the messageshould get to us ,sure everytime we do changes we should take the bakckup ,yes ,and also i had one doudt we just connecting the apiendpoints o the medplum server to our application right why we are getting thismanay issues and also when this all isdone what ever the patience information is happened will be seen in the webapplication inthe doctors page right youunderstand waht i am saying explain me dont implement until i say ok
+```
+
+### 150. 18:55
+
+```text
+addition to that the daily checkin part 2 is alsonotimplementedfirstimplement this andgoto next things ok and also why you didntconnected with already running medplum in server why you didnt connected that youcan use that right you can connect that right explain me dont implement until i say ok
+```
+
+### 151. 19:06
+
+```text
+ok go ahead, draw the pain map and wound photo screens
+```
+
+### 152. 19:11
+
+```text
+will preparing the previews dont make the artifactes ok give the images are in the html format ok andalso stop the artifatcs reading in the background ok
+```
+
+### 153. 19:12
+
+```text
+ok go ahead, build the pain map and wound photo screens
+```
+
+### 154. 20:20
+
+```text
+ok commit it and push with same PAT, then check CI
+```

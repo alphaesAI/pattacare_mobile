@@ -248,7 +248,7 @@ class ScreensTest {
     fun `sign out warns when something is not sent yet`() {
         askSignOut(unsent = true)
 
-        compose.onNodeWithText("Some readings or answers are not sent yet").assertIsDisplayed()
+        compose.onNodeWithText("Some readings, answers or photos are not sent yet").assertIsDisplayed()
         compose.onNodeWithText("They will be lost if you sign out now.").assertIsDisplayed()
     }
 
