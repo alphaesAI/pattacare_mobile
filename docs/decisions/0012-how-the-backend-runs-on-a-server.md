@@ -17,7 +17,7 @@ Until now the backend ran only on a developer's computer. On a server, next to M
 - **Option 2.** Nginx names the phone's address, the backend believes only Nginx, and passes the address on to Medplum.
 - **Docker, next to Medplum.** The backend joins Medplum's network. http is allowed for one named computer inside it, and nowhere else.
 - **Secrets in files**, readable only by the backend, not in environment variables.
-- **The image is built once by CI**, after the tests, and run by its fingerprint.
+- **The image is built once by CI**, after the tests, and run by its fingerprint. Publishing it starts only by hand, when a new version is meant for a server.
 - **Two health checks:** `/health` (this service) and `/health/ready` (Medplum too).
 
 ## Consequences

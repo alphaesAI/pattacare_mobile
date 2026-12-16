@@ -924,3 +924,9 @@ ok go ahead with the five backend changes and practice
 ```text
 ok commit it and push with same PAT, then check CI
 ```
+
+### 147. 08:28
+
+```text
+ok go ahead, make the publish step start only by hand
+```

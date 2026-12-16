@@ -45,8 +45,9 @@ Phone ──https──▶ Nginx ──▶ backend (only open inside the server)
 
 ## A new version
 
-1. In `.env`, copy `BACKEND_IMAGE` to `PREVIOUS_BACKEND_IMAGE`. Then set `BACKEND_IMAGE` to the new image with its fingerprint (`…@sha256:…`), from the summary of "Backend checks" on GitHub.
-2. `docker compose up -d --wait`. Patients cannot reach the backend for some seconds. They stay signed in.
+1. Publish the image: on GitHub, Actions → "Backend checks" → "Run workflow" on `main`. It runs all checks first.
+2. In `.env`, copy `BACKEND_IMAGE` to `PREVIOUS_BACKEND_IMAGE`. Then set `BACKEND_IMAGE` to the new image with its fingerprint (`…@sha256:…`), from the summary of that run.
+3. `docker compose up -d --wait`. Patients cannot reach the backend for some seconds. They stay signed in.
 
 ## Going back
 

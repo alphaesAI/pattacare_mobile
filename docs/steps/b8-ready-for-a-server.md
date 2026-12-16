@@ -13,7 +13,7 @@
 | 2 | http is allowed for one named Medplum inside the server | The calls never leave the server. Everything else must use https. |
 | 3 | Secrets are read from files | Environment variables are easily shown by accident |
 | 4 | `/health/ready` also asks Medplum | A monitor can see when patients cannot use the app. Medplum is asked at most once in ten seconds. |
-| 5 | CI publishes the image it tested, with a fingerprint | The server runs exactly what was tested |
+| 5 | CI can publish the image it tested, with a fingerprint. Started by hand. | The server runs exactly what was tested |
 
 New in `deploy/`: the Docker Compose file, the Nginx site and the guide.
 
@@ -51,6 +51,7 @@ Nginx with https, the backend in Docker, and a copy of Medplum in the server's v
 
 ## Not done
 
+- **The image is not published yet.** The first try ran on the push, and GitHub answered "denied". Most likely the organisation does not allow new packages. An owner has to look at this. Since then, publishing starts only by hand.
 - Everything on the server. Each step needs its own approval.
 - Who watches `/health/ready`, and who is told when it fails.
 - The check-in needs the main system ([A4](a4-checkin.md)).
