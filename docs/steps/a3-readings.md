@@ -100,7 +100,6 @@ All test readings were deleted. The server keeps them marked "entered in error".
 
 ## Not done yet
 
-- **When the sign-in ends by itself** (for example after a password reset), readings and answers that were not sent yet are removed without a warning. To be decided with the user.
 - **A doctor confirms** the ranges, the message and the line "Nobody is alerted" (approval A10).
 - **Alerts for very high or low readings** (approval A11) and the "Call the hospital" button (approval A16) are on hold.
 - **Reading from devices** through Health Connect is a later step.

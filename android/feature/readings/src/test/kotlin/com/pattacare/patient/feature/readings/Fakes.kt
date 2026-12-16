@@ -98,5 +98,5 @@ class FakeRepository : ReadingRepository {
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }

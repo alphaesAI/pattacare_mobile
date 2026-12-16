@@ -1,5 +1,7 @@
 package com.pattacare.patient.core.data.medicines
 
+import com.pattacare.patient.core.database.AnswerEntity
+import com.pattacare.patient.core.database.MedicineDao
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.DoseStatus
 import com.pattacare.patient.core.model.Sending
@@ -25,6 +27,9 @@ class MedicineRepositoryTest {
     private val api = FakeMedicinesApi()
     private val dao = MemoryMedicineDao()
     private val repository = DefaultMedicineRepository(api, dao, Clock.fixed(now, ZoneOffset.UTC))
+
+    private fun repositoryAt(time: String) =
+        DefaultMedicineRepository(api, dao, Clock.fixed(Instant.parse(time), ZoneOffset.UTC))
 
     /** Amoxicillin at 08:00, 13:00 and 20:00 Kolkata time. */
     private val noonDose = "mr-1_202612130730"
@@ -247,5 +252,90 @@ class MedicineRepositoryTest {
 
         assertTrue(repository.sendWaiting())
         assertEquals("ran_out", api.sent.single().skipReason)
+    }
+
+    @Test
+    fun `an answer sent later says when it was given`() = runTest {
+        api.offline = true
+        repository.answer(noonDose, DoseAnswer.TAKEN, null)
+        api.offline = false
+
+        assertTrue(repositoryAt("2026-12-13T20:00:00Z").sendWaiting())
+
+        assertEquals("2026-12-13T07:35:00Z", api.sent.single().answeredAt)
+    }
+
+    @Test
+    fun `when the sign-in ends, only answers not sent yet stay, for three days`() = runTest {
+        prescribe()
+        repository.refresh()
+        api.offline = true
+        repository.answer(noonDose, DoseAnswer.TAKEN, null)
+
+        repositoryAt("2026-12-16T07:35:00Z").clear(keepUnsent = true)
+        val kept = repository.snapshot.first()
+        assertEquals(setOf(noonDose), kept.pending.keys)
+        assertTrue(kept.medicines.isEmpty() && kept.answers.isEmpty())
+        assertNull(kept.zone)
+
+        repositoryAt("2026-12-16T07:35:01Z").clear(keepUnsent = true)
+        assertTrue(repository.snapshot.first().pending.isEmpty())
+    }
+
+    @Test
+    fun `an old answer the backend refused does not stay for ever`() = runTest {
+        prescribe()
+        api.answerError = 422 to "answer_too_old"
+        repository.answer(noonDose, DoseAnswer.TAKEN, null)
+
+        repositoryAt("2026-12-16T07:35:00Z").refresh()
+        assertEquals(1, dao.pendingState.value.size)
+        repositoryAt("2026-12-16T08:00:00Z").refresh()
+        assertTrue(dao.pendingState.value.isEmpty())
+    }
+
+    @Test
+    fun `after sign-out nothing more is sent, and a late reply is not saved`() = runTest {
+        api.offline = true
+        repository.answer(noonDose, DoseAnswer.TAKEN, null)
+        repository.answer("mr-1_202612131430", DoseAnswer.TAKEN, null)
+        api.offline = false
+        api.whileAnswering = { repository.clear() }
+
+        assertFalse(repository.sendWaiting())
+
+        assertEquals(1, api.sent.size)
+        assertTrue(dao.answersState.value.isEmpty() && dao.pendingState.value.isEmpty())
+    }
+
+    @Test
+    fun `a list that arrives after sign-out is not saved`() = runTest {
+        prescribe()
+        api.whileListing = { repository.clear() }
+
+        repository.refresh()
+
+        assertTrue(dao.medicinesState.value.isEmpty() && dao.answersState.value.isEmpty())
+    }
+
+    @Test
+    fun `a sign-out between two answers stops the sending`() = runTest {
+        api.offline = true
+        repository.answer(noonDose, DoseAnswer.TAKEN, null)
+        repository.answer("mr-1_202612131430", DoseAnswer.TAKEN, null)
+        api.offline = false
+        lateinit var signingOut: MedicineRepository
+        val closing =
+            object : MedicineDao by dao {
+                override suspend fun upsertAnswers(answers: List<AnswerEntity>) {
+                    dao.upsertAnswers(answers)
+                    signingOut.clear()
+                }
+            }
+        signingOut = DefaultMedicineRepository(api, closing, Clock.fixed(now, ZoneOffset.UTC))
+
+        assertFalse(signingOut.sendWaiting())
+
+        assertEquals(1, api.sent.size)
     }
 }

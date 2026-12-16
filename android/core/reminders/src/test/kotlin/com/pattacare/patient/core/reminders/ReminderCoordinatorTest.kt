@@ -3,12 +3,17 @@ package com.pattacare.patient.core.reminders
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
+import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
+import androidx.work.testing.TestListenableWorkerBuilder
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.pattacare.patient.core.data.readings.ReadingsSnapshot
+import com.pattacare.patient.core.data.session.DefaultPhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.Reading
@@ -101,7 +106,7 @@ class ReminderCoordinatorTest {
                 session,
                 repository,
                 readings,
-                checkIn,
+                DefaultPhoneData(repository, readings, checkIn),
                 reminders,
                 checkInReminders,
                 BackgroundWork(context),
@@ -132,5 +137,63 @@ class ReminderCoordinatorTest {
         assertNull(alarms.peekNextScheduledAlarm())
         // The next patient on this phone starts with the usual time.
         assertEquals(CheckInReminder(), checkInReminders.choice.value)
+    }
+
+    private fun removingOld() =
+        WorkManager.getInstance(context).getWorkInfosForUniqueWork("remove_old_unsent").get().map { it.state }
+
+    @Test
+    fun `when the sign-in ends by itself, what is not sent stays until the next sign-in`() = runTest {
+        val session = FakeSession(SessionState.SignedIn)
+        val reminders = Reminders(context, repository, clock)
+        ReminderCoordinator(
+            session,
+            repository,
+            readings,
+            DefaultPhoneData(repository, readings, checkIn),
+            reminders,
+            CheckInReminders(context, checkIn, repository, reminders, clock),
+            BackgroundWork(context),
+            backgroundScope.plus(UnconfinedTestDispatcher(testScheduler)),
+        ).start()
+        assertNotNull(alarms.peekNextScheduledAlarm())
+
+        // A background refresh is just updating the reminders.
+        repository.beforeClearing = { reminders.update() }
+
+        session.state.value = SessionState.SignedOut(expired = true)
+
+        assertTrue(repository.keptUnsent && readings.keptUnsent && checkIn.keptUnsent)
+        assertFalse(repository.cleared || readings.cleared || checkIn.cleared)
+        // The reminders show the names of medicines: they stop.
+        assertNull(alarms.peekNextScheduledAlarm())
+        assertEquals(listOf(WorkInfo.State.ENQUEUED), removingOld())
+
+        session.state.value = SessionState.SignedIn
+        assertEquals(listOf(WorkInfo.State.CANCELLED), removingOld())
+    }
+
+    @Test
+    fun `old unsent things are only removed while signed out`() = runTest {
+        val session = FakeSession(SessionState.SignedIn)
+        val factory =
+            object : WorkerFactory() {
+                override fun createWorker(appContext: Context, name: String, params: WorkerParameters) =
+                    RemoveOldUnsentWorker(
+                        appContext,
+                        params,
+                        session,
+                        DefaultPhoneData(repository, readings, checkIn),
+                    )
+            }
+        val worker = TestListenableWorkerBuilder<RemoveOldUnsentWorker>(context).setWorkerFactory(factory).build()
+
+        worker.doWork()
+        assertFalse(readings.keptUnsent)
+
+        session.state.value = SessionState.SignedOut(expired = true)
+        worker.doWork()
+        assertTrue(readings.keptUnsent)
+        assertFalse(readings.cleared)
     }
 }

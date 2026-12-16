@@ -89,8 +89,11 @@ interface CheckInRepository {
 
     suspend fun send(): SendCheckInResult
 
-    /** For sign-out: nothing about the patient stays on the phone. */
-    suspend fun clear()
+    /**
+     * For sign-out: nothing about the patient stays on the phone. With [keepUnsent], what the
+     * hospital does not have yet stays, as long as it can still be sent.
+     */
+    suspend fun clear(keepUnsent: Boolean = false)
 }
 
 @Singleton
@@ -265,9 +268,10 @@ constructor(
         }
     }
 
-    override suspend fun clear() {
+    override suspend fun clear(keepUnsent: Boolean) {
         signOuts.incrementAndGet()
-        dao.clear()
+        // A check-in belongs to one day: yesterday's is not kept.
+        if (!keepUnsent || !unsent.first()) dao.clear()
     }
 
     private fun CheckInEntity.toModel(): SavedCheckIn? {

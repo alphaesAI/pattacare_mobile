@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pattacare.patient.core.data.session.PhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.SignInProblem
 import com.pattacare.patient.core.model.SignInResult
@@ -29,6 +30,8 @@ data class SignInUiState(
     val pausedUntil: Long? = null,
     /** Goes up by one for each failed attempt, so the screen can vibrate once per failure. */
     val failures: Int = 0,
+    /** Answers or readings from before the sign-in ended are still waiting on this phone. */
+    val unsent: Boolean = false,
 ) {
     fun canSubmit(number: CharSequence, password: CharSequence): Boolean =
         InputRules.hospitalNumberLooksRight((rememberedNumber ?: number).toString()) && password.isNotEmpty() &&
@@ -38,8 +41,11 @@ data class SignInUiState(
 @HiltViewModel
 class SignInViewModel
 @Inject
-constructor(private val session: SessionRepository, private val clock: Clock) :
-    ViewModel() {
+constructor(
+    private val session: SessionRepository,
+    phoneData: PhoneData,
+    private val clock: Clock,
+) : ViewModel() {
     /** What the patient types. Kept here, so it survives screen rotation. */
     val number = TextFieldState()
     val password = TextFieldState()
@@ -51,6 +57,9 @@ constructor(private val session: SessionRepository, private val clock: Clock) :
         viewModelScope.launch {
             val saved = session.rememberedHospitalNumber()
             _state.update { it.copy(rememberedNumber = saved) }
+        }
+        viewModelScope.launch {
+            phoneData.unsent.collect { unsent -> _state.update { it.copy(unsent = unsent) } }
         }
     }
 

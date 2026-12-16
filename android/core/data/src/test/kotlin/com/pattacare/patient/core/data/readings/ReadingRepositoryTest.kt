@@ -17,13 +17,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
+import java.time.Duration
 import java.time.Instant
 import java.time.ZoneOffset
 
 class ReadingRepositoryTest {
     private val now = Instant.parse("2026-12-15T08:00:00Z")
     private val api = FakeReadingsApi()
-    private val repository = DefaultReadingRepository(api, MemoryReadingDao(), Clock.fixed(now, ZoneOffset.UTC))
+    private val dao = MemoryReadingDao()
+    private val repository = repositoryAt(now)
+
+    private fun repositoryAt(time: Instant) = DefaultReadingRepository(api, dao, Clock.fixed(time, ZoneOffset.UTC))
 
     private suspend fun readings() = repository.snapshot.first().readings
 
@@ -265,5 +269,22 @@ class ReadingRepositoryTest {
         assertTrue(snapshot.readings.isEmpty())
         assertNull(snapshot.rules)
         assertNull(snapshot.refreshedAt)
+    }
+
+    @Test
+    fun `when the sign-in ends, only readings not sent yet stay, for seven days`() = runTest {
+        repository.refresh()
+        saveBp()
+        api.offline = true
+        saveWeight()
+
+        repositoryAt(now.plus(Duration.ofDays(7))).clear(keepUnsent = true)
+        val kept = repository.snapshot.first()
+        assertEquals(listOf(ReadingType.WEIGHT), kept.readings.map { it.type })
+        assertNull(kept.rules)
+        assertNull(kept.refreshedAt)
+
+        repositoryAt(now.plus(Duration.ofDays(7)).plusSeconds(1)).clear(keepUnsent = true)
+        assertTrue(readings().isEmpty())
     }
 }

@@ -26,7 +26,7 @@ Option 2:
 - **Exact alarms** (`SCHEDULE_EXACT_ALARM`) when the patient allows them; otherwise a 10-minute window, the shortest Android allows without the permission. The app asks once, with a page that explains why.
 - **Two reminders per dose:** at the dose time, and 30 minutes later if not answered. Answering from the reminder ("Taken" or "Skip") works without opening the app.
 - **The locked screen shows only "Time for your medicine"**, never the medicine name.
-- **Sign-out removes everything**: alarms, reminders on screen, background work and the saved data.
+- **Sign-out removes everything**: alarms, reminders on screen, background work and the saved data. When the sign-in ends by itself, answers that were not sent yet stay for the same patient (step [A8](../steps/a8-unsent-answers.md)).
 
 ## Why not `USE_EXACT_ALARM`
 
@@ -35,6 +35,6 @@ Android also has `USE_EXACT_ALARM`, which needs no permission from the patient. 
 ## Consequences
 
 - The phone's rules must stay the same as the backend's. If the backend changes them, the app must change too.
-- The backend records the time an answer **arrives**, not when the patient pressed the button. An answer sent later shows a later time, and may be refused after midnight. This needs a small backend change later.
+- The app sends the time the patient pressed the button, and the backend records it, up to 3 days later (since step [A8](../steps/a8-unsent-answers.md)). It comes from the phone's clock.
 - Some phone makers delay alarms to save battery, even exact ones. On a Realme phone the alarms were given a window of up to about 17 minutes; in the test the reminders came at 20:01:47 and 20:30:13. See step [A2](../steps/a2-medicines.md).
 - Server push (option 3) can be added later without changing this design.

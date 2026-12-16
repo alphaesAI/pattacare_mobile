@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -55,5 +56,21 @@ class EncryptedSessionStoreTest {
         store.saveRefreshToken(null)
 
         assertNull(store.refreshToken())
+    }
+
+    @Test
+    fun `why there is no sign-in is kept until the next one`() = runTest {
+        val store = EncryptedSessionStore(dataStore(), ReversingCipher())
+        store.saveRefreshToken("x")
+        assertFalse(store.ended())
+
+        store.saveRefreshToken(null, ended = true)
+        assertNull(store.refreshToken())
+        assertTrue(store.ended())
+
+        store.saveRefreshToken("y")
+        assertFalse(store.ended())
+        store.saveRefreshToken(null)
+        assertFalse(store.ended())
     }
 }

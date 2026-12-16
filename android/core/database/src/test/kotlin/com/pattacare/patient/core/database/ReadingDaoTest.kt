@@ -71,4 +71,19 @@ class ReadingDaoTest {
         assertNull(dao.rules().first())
         assertNull(dao.refreshed().first())
     }
+
+    @Test
+    fun `when the sign-in ends, only readings not sent yet and not too old stay`() = runTest {
+        dao.replaceReadings(listOf(reading("a")), ReadingRefreshEntity(0, 1))
+        dao.replaceRules(emptyList(), ReadingRulesEntity(0, "M.", 7))
+        dao.savePending(pending("old").copy(savedAtMs = 4))
+        dao.savePending(pending("new").copy(savedAtMs = 5))
+
+        dao.clearExceptPending(since = 5)
+
+        assertEquals(listOf("new"), dao.pending().first().map { it.clientId })
+        assertTrue(dao.readings().first().isEmpty())
+        assertNull(dao.rules().first())
+        assertNull(dao.refreshed().first())
+    }
 }

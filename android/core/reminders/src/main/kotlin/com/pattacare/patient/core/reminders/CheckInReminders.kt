@@ -104,6 +104,11 @@ constructor(
         val handled = handled()
         // Before asking the backend: whatever happens there, the next reminder is planned.
         setAlarm(CheckInReminderPlanner.next(slots, now, handled))
+        // Signed out at this very moment.
+        if (since == null) {
+            quiet()
+            return@withLock
+        }
         val due = CheckInReminderPlanner.due(slots, now, from, handled) ?: return@withLock
 
         val today = if (canNotify()) withTimeoutOrNull(PATIENCE) { checkIns.today() } else null

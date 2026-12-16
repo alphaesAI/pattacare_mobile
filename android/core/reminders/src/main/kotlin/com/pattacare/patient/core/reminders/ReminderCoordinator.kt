@@ -1,9 +1,9 @@
 package com.pattacare.patient.core.reminders
 
-import com.pattacare.patient.core.data.checkin.CheckInRepository
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
+import com.pattacare.patient.core.data.session.PhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SessionState
@@ -29,7 +29,7 @@ constructor(
     private val session: SessionRepository,
     private val repository: MedicineRepository,
     private val readings: ReadingRepository,
-    private val checkIn: CheckInRepository,
+    private val phoneData: PhoneData,
     private val reminders: Reminders,
     private val checkInReminders: CheckInReminders,
     private val work: BackgroundWork,
@@ -44,13 +44,14 @@ constructor(
                     (old is SessionState.SignedIn) == (new is SessionState.SignedIn)
                 }
                 .collectLatest { state ->
-                    if (state is SessionState.SignedIn) whileSignedIn() else stop()
+                    if (state is SessionState.SignedIn) whileSignedIn() else stop(state)
                 }
         }
     }
 
     /** Runs until sign-out: every change on the phone updates the reminders. */
     private suspend fun whileSignedIn() = coroutineScope {
+        work.stopRemovingOldUnsent()
         work.refreshDaily()
         launch {
             readings.snapshot.collectLatest { snapshot ->
@@ -64,13 +65,20 @@ constructor(
         }
     }
 
-    /** Sign-out, or the session ended: nothing about the patient stays on the phone. */
-    private suspend fun stop() {
+    /**
+     * Sign-out: nothing about the patient stays on the phone. When the sign-in ended by itself,
+     * the patient did not choose that, so what is not sent yet stays for their next sign-in.
+     */
+    private suspend fun stop(state: SessionState) {
         work.stopAll()
-        reminders.stopAll()
         checkInReminders.stopAll()
-        repository.clear()
-        readings.clear()
-        checkIn.clear()
+        if (state is SessionState.SignedOut && state.expired) {
+            phoneData.keepOnlyUnsent()
+            work.removeOldUnsentDaily()
+        } else {
+            phoneData.clear()
+        }
+        // After the medicines are gone: an update in between would set the alarm again.
+        reminders.stopAll()
     }
 }

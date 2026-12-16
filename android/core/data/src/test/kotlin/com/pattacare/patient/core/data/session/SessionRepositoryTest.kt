@@ -30,6 +30,7 @@ import java.util.concurrent.TimeUnit
 class SessionRepositoryTest {
     private val server = MockWebServer()
     private val store = MemoryStore()
+    private val phoneData = FakePhoneData()
     private val clock = TestClock()
 
     private val api =
@@ -54,7 +55,7 @@ class SessionRepositoryTest {
         val authApi = NetworkModule.authApi(NetworkConfig(server.url("/").toString()), NetworkModule.okHttpClient())
         // Not the test's background scope: its work would not run in advanceUntilIdle.
         val appScope = CoroutineScope(StandardTestDispatcher(testScheduler))
-        val repo = DefaultSessionRepository(authApi, { api }, store, clock, appScope)
+        val repo = DefaultSessionRepository(authApi, { api }, store, { phoneData }, clock, appScope)
         advanceUntilIdle()
         return repo
     }
@@ -159,6 +160,8 @@ class SessionRepositoryTest {
         assertNull(repo.current())
         assertEquals(SessionState.SignedOut(expired = true), repo.state.value)
         assertNull(store.refresh)
+        // Also after the app was closed, so the unsent answers are not removed then.
+        assertEquals(SessionState.SignedOut(expired = true), repository().state.value)
     }
 
     @Test
@@ -206,5 +209,71 @@ class SessionRepositoryTest {
 
         assertEquals(SessionState.SignedOut(), repo.state.value)
         assertNull(store.refresh)
+    }
+
+    @Test
+    fun `after signing out the app does not say that the sign-in ended`() = runTest {
+        server.enqueue(tokens())
+        server.enqueue(MockResponse.Builder().code(204).build())
+        val repo = repository()
+        repo.signIn("TEST-0001", "password1")
+
+        repo.signOut()
+        runCurrent()
+
+        assertEquals(SessionState.SignedOut(expired = false), repository().state.value)
+    }
+
+    @Test
+    fun `the same patient keeps what is waiting on the phone`() = runTest {
+        store.number = "TEST-0001"
+        server.enqueue(tokens())
+
+        repository().signIn(" TEST-0001 ", "password1")
+
+        assertEquals(0, phoneData.cleared)
+    }
+
+    @Test
+    fun `another patient's data is gone before the new sign-in can be used`() = runTest {
+        store.number = "TEST-0001"
+        store.ended = true
+        server.enqueue(tokens())
+        val repo = repository()
+        phoneData.whileClearing = {
+            assertNull(store.refresh)
+            assertEquals("TEST-0001", store.number)
+            assertEquals(SessionState.SignedOut(expired = true), repo.state.value)
+        }
+
+        repo.signIn("TEST-0002", "password1")
+
+        assertEquals(1, phoneData.cleared)
+        assertEquals("TEST-0002", store.number)
+        assertEquals("refresh-1", store.refresh)
+        assertEquals(false, store.ended)
+    }
+
+    @Test
+    fun `a number that differs only in capital letters is another patient`() = runTest {
+        store.number = "TEST-0001"
+        server.enqueue(tokens())
+
+        repository().signIn("test-0001", "password1")
+
+        assertEquals(1, phoneData.cleared)
+    }
+
+    @Test
+    fun `first-time setup of another patient removes it too, a wrong password does not`() = runTest {
+        store.number = "TEST-0001"
+        val repo = repository()
+        server.enqueue(error(401, "wrong_details"))
+        repo.signIn("TEST-0002", "password1")
+        assertEquals(0, phoneData.cleared)
+
+        server.enqueue(tokens())
+        repo.activate("TEST-0002", "K7QM3HXP", "a good password")
+        assertEquals(1, phoneData.cleared)
     }
 }

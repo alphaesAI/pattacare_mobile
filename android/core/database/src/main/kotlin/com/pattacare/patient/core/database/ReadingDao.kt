@@ -80,6 +80,9 @@ interface ReadingDao {
     @Query("DELETE FROM pending_readings")
     suspend fun clearPending()
 
+    @Query("DELETE FROM pending_readings WHERE saved_at_ms < :beforeMs")
+    suspend fun deletePendingBefore(beforeMs: Long)
+
     @Query("DELETE FROM reading_limits")
     suspend fun clearLimits()
 
@@ -97,5 +100,15 @@ interface ReadingDao {
         clearLimits()
         clearRules()
         clearRefresh()
+    }
+
+    /** The sign-in ended by itself: only readings the backend does not have stay, if not too old. */
+    @Transaction
+    suspend fun clearExceptPending(since: Long) {
+        clearReadings()
+        clearLimits()
+        clearRules()
+        clearRefresh()
+        deletePendingBefore(since)
     }
 }

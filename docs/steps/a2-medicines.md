@@ -112,7 +112,6 @@ The emulator used too much of the computer's memory, so the user connected their
 ## Not done yet
 
 - **Late reminders on some phones**: if longer tests show late reminders, the user decides between asking the patient once to turn off battery saving for Pattacare, and using Android's alarm-clock alarm, which phones do not delay but which shows an alarm icon in the status bar.
-- **The time of an answer sent later**: the backend records when an answer arrives, not when the patient pressed the button. An answer sent later shows a later time, and one sent after midnight is refused. A small backend change is needed: accept the time the patient answered, within limits.
 - **"Saved, will be sent"** does not say whether the dose was taken or skipped. To be improved with the user.
 - **The Today tab** does not show doses yet.
 - **The Google Play declaration** for exact alarms (approval A18), and no WhatsApp reminders for app users (approval A8).

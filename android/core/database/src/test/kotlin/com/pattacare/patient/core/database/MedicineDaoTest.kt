@@ -78,4 +78,18 @@ class MedicineDaoTest {
         assertTrue(dao.answersNow().isEmpty())
         assertTrue(dao.waiting().isEmpty())
     }
+
+    @Test
+    fun `when the sign-in ends, only answers not sent yet and not too old stay`() = runTest {
+        dao.replaceMedicines(listOf(medicine("a", 0)), ScheduleInfoEntity(zone = "Asia/Kolkata", refreshedAtMs = 1))
+        dao.upsertAnswers(listOf(AnswerEntity("d1", "TAKEN", 9, null)))
+        dao.savePending(pending("old", at = 4))
+        dao.savePending(pending("new", at = 5))
+
+        dao.clearExceptPending(since = 5)
+
+        assertEquals(listOf("new"), dao.pending().first().map { it.doseId })
+        assertTrue(dao.medicinesNow().isEmpty() && dao.answersNow().isEmpty())
+        assertNull(dao.infoNow())
+    }
 }

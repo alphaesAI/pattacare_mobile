@@ -50,6 +50,7 @@ This folder records what we are building, how, why, and what we learned on the w
 | [A5](steps/a5-today.md) | Today tab: the dose due now, today's check-in and the latest readings | Done; tested on a real phone with made-up medicines and questions |
 | [A6](steps/a6-unreadable-replies.md) | The app stays open when it gets a reply it cannot read | Done; tested on a real phone |
 | [A7](steps/a7-checkin-reminder.md) | The daily check-in reminder, with its setting in Profile | Done; tested on a real phone with made-up questions |
+| [A8](steps/a8-unsent-answers.md) | Unsent answers stay when the sign-in ends by itself, and medicine answers keep the time of the tap | Done; tested on a real phone with made-up patients |
 
 ## Rules for these documents
 

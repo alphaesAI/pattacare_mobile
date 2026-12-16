@@ -68,6 +68,10 @@ interface MedicineDao {
     @Query("DELETE FROM pending_answers WHERE dose_id = :doseId")
     suspend fun deletePending(doseId: String)
 
+    /** Answers that are too old for the backend, sent or not. */
+    @Query("DELETE FROM pending_answers WHERE answered_at_ms < :beforeMs")
+    suspend fun deletePendingBefore(beforeMs: Long)
+
     @Query("DELETE FROM medicines")
     suspend fun clearMedicines()
 
@@ -93,5 +97,14 @@ interface MedicineDao {
         clearInfo()
         clearAnswers()
         clearPending()
+    }
+
+    /** The sign-in ended by itself: only answers the backend does not have stay, if not too old. */
+    @Transaction
+    suspend fun clearExceptPending(since: Long) {
+        clearMedicines()
+        clearInfo()
+        clearAnswers()
+        deletePendingBefore(since)
     }
 }

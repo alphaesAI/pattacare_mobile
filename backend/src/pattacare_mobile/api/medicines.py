@@ -7,13 +7,14 @@ from datetime import date, datetime
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Depends, Path, Request
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from ..errors import ApiError
 from ..medicines.schedule import DOSE_ID, Medicine
 from ..medicines.service import (
     AlreadyAnsweredError,
     Answer,
+    AnswerTooOldError,
     DoseNotFoundError,
     DoseStatus,
     DoseView,
@@ -102,6 +103,10 @@ class AnswerIn(BaseModel):
     dose_id: str = Field(pattern=DOSE_ID.pattern, max_length=80)
     answer: Answer
     skip_reason: SkipReason | None = None
+    answered_at: AwareDatetime | None = Field(
+        default=None,
+        description="When the patient answered, for answers sent later. Without it: now.",
+    )
 
     @model_validator(mode="after")
     def _reason_only_when_skipped(self) -> Self:
@@ -150,10 +155,13 @@ async def today(request: Request, service: Service, token: Token) -> TodayOut:
 
 @router.post("/doses")
 async def answer_dose(body: AnswerIn, service: Service, token: Token) -> DoseOut:
-    """Record one of today's doses as taken or skipped. Sending the same answer again is safe."""
+    """Record a dose as taken or skipped, on the dose's own day. An answer given without internet
+    may arrive some days later. Sending the same answer again is safe."""
     try:
         view = await as_patient(
-            lambda: service.answer(token, body.dose_id, body.answer, body.skip_reason)
+            lambda: service.answer(
+                token, body.dose_id, body.answer, body.skip_reason, body.answered_at
+            )
         )
     except DoseNotFoundError as exc:
         raise NOT_FOUND from exc
@@ -162,6 +170,10 @@ async def answer_dose(body: AnswerIn, service: Service, token: Token) -> DoseOut
             422,
             "too_early",
             f"This dose can be recorded from {exc.opens_at:%H:%M}.",
+        ) from exc
+    except AnswerTooOldError as exc:
+        raise ApiError(
+            422, "answer_too_old", "This answer is too old to be recorded. Tell your care team."
         ) from exc
     except AlreadyAnsweredError as exc:
         raise ApiError(

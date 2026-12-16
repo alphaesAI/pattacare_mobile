@@ -53,6 +53,9 @@ class MemoryReadingDao : ReadingDao {
 
     override suspend fun deletePending(clientId: String) = pending.update { it - clientId }
 
+    override suspend fun deletePendingBefore(beforeMs: Long) =
+        pending.update { map -> map.filterValues { it.savedAtMs >= beforeMs } }
+
     override suspend fun deleteReading(id: String) = readings.update { it - id }
 
     override suspend fun upsertReadings(readings: List<ReadingEntity>) =

@@ -66,6 +66,10 @@ class MemoryMedicineDao : MedicineDao {
 
     override suspend fun deletePending(doseId: String) = pendingState.update { it - doseId }
 
+    override suspend fun deletePendingBefore(beforeMs: Long) = pendingState.update { map ->
+        map.filterValues { it.answeredAtMs >= beforeMs }
+    }
+
     override suspend fun clearMedicines() {
         medicinesState.value = emptyList()
     }
@@ -101,6 +105,10 @@ class FakeMedicinesApi : MedicinesApi {
     val sent = mutableListOf<AnswerRequest>()
     val undone = mutableListOf<String>()
 
+    /** What happens on the phone while the backend answers. */
+    var whileAnswering: suspend () -> Unit = {}
+    var whileListing: suspend () -> Unit = {}
+
     private fun <T> check(): Unit = if (offline) throw IOException("no signal") else Unit
 
     override suspend fun medicines(): Response<MedicinesResponse> {
@@ -110,6 +118,7 @@ class FakeMedicinesApi : MedicinesApi {
 
     override suspend fun today(): Response<TodayResponse> {
         check<Unit>()
+        whileListing()
         return Response.success(today)
     }
 
@@ -117,6 +126,7 @@ class FakeMedicinesApi : MedicinesApi {
         check<Unit>()
         answerError?.let { (status, code) -> return error(status, code) }
         sent += body
+        whileAnswering()
         return Response.success(
             DoseResponse(
                 doseId = body.doseId,

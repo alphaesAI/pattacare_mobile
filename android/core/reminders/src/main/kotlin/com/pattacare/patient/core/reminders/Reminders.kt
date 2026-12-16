@@ -71,8 +71,11 @@ constructor(
         setAlarm(ReminderPlanner.nextAlarm(plan, now)?.toEpochMilli())
     }
 
-    /** Sign-out: no alarm, no reminder on screen, nothing remembered. */
-    fun stopAll() {
+    /**
+     * Sign-out: no alarm, no reminder on screen, nothing remembered. Called after the medicines are
+     * removed from the phone, and it waits for an [update] that still saw them.
+     */
+    suspend fun stopAll() = lock.withLock {
         setAlarm(null)
         notifications.cancelAll()
         shown.edit { clear() }

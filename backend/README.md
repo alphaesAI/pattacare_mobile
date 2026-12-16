@@ -120,6 +120,7 @@ All settings are environment variables starting with `PATTACARE_`. `.env.example
 | `PATTACARE_HOSPITAL_TIMEZONE` | `Asia/Kolkata` | Time zone that prescription dose times are read in |
 | `PATTACARE_DOSE_MISSED_AFTER_MINUTES` | `60` | Minutes after a dose's time before it counts as missed |
 | `PATTACARE_DOSE_EARLY_MINUTES` | `120` | Minutes before a dose's time that it may be recorded |
+| `PATTACARE_DOSE_ANSWER_MAX_AGE_DAYS` | `3` | How old an answer may be when it arrives |
 | `PATTACARE_DOSE_UNDO_MINUTES` | `10` | Minutes after answering that the answer may be undone |
 | `PATTACARE_READING_MANUAL_MAX_AGE_DAYS` | `7` | How old a typed reading may be |
 | `PATTACARE_READING_SYNC_MAX_AGE_DAYS` | `30` | How old a Health Connect reading may be |

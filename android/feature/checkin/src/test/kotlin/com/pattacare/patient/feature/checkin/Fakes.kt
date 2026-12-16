@@ -103,7 +103,7 @@ class FakeRepository : CheckInRepository {
 
     override suspend fun send() = result
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 class FakeMedicines : MedicineRepository {
@@ -157,7 +157,7 @@ class FakeMedicines : MedicineRepository {
 
     override suspend fun undo(doseId: String) = error("not used")
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 /** The reminder settings in memory. [notify]: the phone allows notifications. */

@@ -1,5 +1,6 @@
 package com.pattacare.patient.feature.signin
 
+import com.pattacare.patient.core.data.session.PhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.SessionState
@@ -38,4 +39,12 @@ class FakeSession(var remembered: String? = null) : SessionRepository {
     }
 
     override suspend fun refreshPatient() = Unit
+}
+
+class FakePhoneData : PhoneData {
+    override val unsent = MutableStateFlow(false)
+
+    override suspend fun clear() = Unit
+
+    override suspend fun keepOnlyUnsent() = Unit
 }

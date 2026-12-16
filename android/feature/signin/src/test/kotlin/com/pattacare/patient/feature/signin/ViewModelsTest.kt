@@ -23,6 +23,7 @@ import java.time.ZoneOffset
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ViewModelsTest {
+    private val phoneData = FakePhoneData()
     private val clock = Clock.fixed(Instant.parse("2026-12-13T10:00:00Z"), ZoneOffset.UTC)
 
     @Before
@@ -34,7 +35,7 @@ class ViewModelsTest {
     @Test
     fun `sign in uses the remembered number and only needs the password`() = runTest {
         val session = FakeSession(remembered = "TEST-0001")
-        val vm = SignInViewModel(session, clock)
+        val vm = SignInViewModel(session, phoneData, clock)
 
         assertEquals("TEST-0001", vm.state.value.rememberedNumber)
         assertFalse(vm.state.value.canSubmit(vm.number.text, vm.password.text))
@@ -47,7 +48,7 @@ class ViewModelsTest {
     @Test
     fun `a wrong password clears the password, keeps the number and counts a failure`() = runTest {
         val session = FakeSession().apply { next = SignInResult.Failure(SignInProblem.WrongDetails) }
-        val vm = SignInViewModel(session, clock)
+        val vm = SignInViewModel(session, phoneData, clock)
         vm.number.setTextAndPlaceCursorAtEnd("TEST-0001")
         vm.password.setTextAndPlaceCursorAtEnd("wrong one")
 
@@ -65,7 +66,7 @@ class ViewModelsTest {
     @Test
     fun `no internet keeps what was typed`() = runTest {
         val session = FakeSession().apply { next = SignInResult.Failure(SignInProblem.NoInternet) }
-        val vm = SignInViewModel(session, clock)
+        val vm = SignInViewModel(session, phoneData, clock)
         vm.number.setTextAndPlaceCursorAtEnd("TEST-0001")
         vm.password.setTextAndPlaceCursorAtEnd("password1")
 
@@ -77,7 +78,7 @@ class ViewModelsTest {
     @Test
     fun `a lock pauses signing in until the given time`() = runTest {
         val session = FakeSession().apply { next = SignInResult.Failure(SignInProblem.Locked(840)) }
-        val vm = SignInViewModel(session, clock)
+        val vm = SignInViewModel(session, phoneData, clock)
         vm.number.setTextAndPlaceCursorAtEnd("TEST-0001")
         vm.password.setTextAndPlaceCursorAtEnd("password1")
 
@@ -91,7 +92,7 @@ class ViewModelsTest {
     @Test
     fun `a problem stays until the next try`() = runTest {
         val session = FakeSession().apply { next = SignInResult.Failure(SignInProblem.NoInternet) }
-        val vm = SignInViewModel(session, clock)
+        val vm = SignInViewModel(session, phoneData, clock)
         vm.number.setTextAndPlaceCursorAtEnd("TEST-0001")
         vm.password.setTextAndPlaceCursorAtEnd("x")
         vm.signIn()
@@ -209,5 +210,15 @@ class ViewModelsTest {
     fun `the first name is used in the greeting`() {
         assertEquals("Asha", Patient("p", "Asha Kumar", null).firstName)
         assertEquals("Asha", Patient("p", "  Asha ", null).firstName)
+    }
+
+    @Test
+    fun `sign in knows when something is still waiting on the phone`() = runTest {
+        val vm = SignInViewModel(FakeSession(), phoneData, clock)
+        assertFalse(vm.state.value.unsent)
+
+        phoneData.unsent.value = true
+
+        assertTrue(vm.state.value.unsent)
     }
 }

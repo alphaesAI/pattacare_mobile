@@ -47,7 +47,7 @@ class FakeRepository : MedicineRepository {
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 class FakeSettings(var notify: Boolean = false, var onTime: Boolean = false) : ReminderSettings {

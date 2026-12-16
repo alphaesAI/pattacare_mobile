@@ -111,7 +111,7 @@ class FakeMedicines : MedicineRepository {
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 class FakeReadings : ReadingRepository {
@@ -126,7 +126,7 @@ class FakeReadings : ReadingRepository {
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 class FakeCheckIns : CheckInRepository {
@@ -148,7 +148,7 @@ class FakeCheckIns : CheckInRepository {
 
     override suspend fun send() = error("not used")
 
-    override suspend fun clear() = Unit
+    override suspend fun clear(keepUnsent: Boolean) = Unit
 }
 
 class FakeSession : SessionRepository {

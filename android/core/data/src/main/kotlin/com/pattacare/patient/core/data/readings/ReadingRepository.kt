@@ -69,8 +69,11 @@ interface ReadingRepository {
     /** Sends readings saved without internet. False when it should be tried again later. */
     suspend fun sendWaiting(): Boolean
 
-    /** For sign-out: nothing about the patient stays on the phone. */
-    suspend fun clear()
+    /**
+     * For sign-out: nothing about the patient stays on the phone. With [keepUnsent], what the
+     * hospital does not have yet stays, as long as it can still be sent.
+     */
+    suspend fun clear(keepUnsent: Boolean = false)
 
     companion object {
         const val DAYS = 90
@@ -272,12 +275,15 @@ constructor(
         return DeleteResult.NotAllowed(response.apiError().message ?: DELETE_REFUSED)
     }
 
-    override suspend fun clear() {
+    override suspend fun clear(keepUnsent: Boolean) {
         signOuts.incrementAndGet()
-        dao.clearAll()
+        if (keepUnsent) dao.clearExceptPending((clock.instant() - KEEP_UNSENT).toEpochMilli()) else dao.clearAll()
     }
 
     private companion object {
+        /** The backend refuses typed readings that are older. */
+        val KEEP_UNSENT: Duration = Duration.ofDays(7)
+
         /** Signed out meanwhile (the session renews or ends), or asked to wait. */
         val KEEP_FOR_LATER = setOf(401, 408, 429)
         const val HTTP_NOT_FOUND = 404

@@ -121,7 +121,7 @@ internal fun SignInScreen(
         if (expired && state.problem == null) {
             Notice(
                 stringResource(R.string.signin_expired_title),
-                stringResource(R.string.signin_expired_body),
+                stringResource(if (state.unsent) R.string.signin_expired_unsent else R.string.signin_expired_body),
                 PattacareIcons.Shield,
                 NoticeTone.Info,
             )

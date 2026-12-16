@@ -14,9 +14,11 @@ import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.readings.DefaultReadingRepository
 import com.pattacare.patient.core.data.readings.ReadingRepository
 import com.pattacare.patient.core.data.session.ApplicationScope
+import com.pattacare.patient.core.data.session.DefaultPhoneData
 import com.pattacare.patient.core.data.session.DefaultSessionRepository
 import com.pattacare.patient.core.data.session.EncryptedSessionStore
 import com.pattacare.patient.core.data.session.KeystoreTextCipher
+import com.pattacare.patient.core.data.session.PhoneData
 import com.pattacare.patient.core.data.session.SessionRepository
 import com.pattacare.patient.core.data.session.SessionStore
 import com.pattacare.patient.core.data.session.TextCipher
@@ -56,6 +58,9 @@ interface DataModule {
 
     @Binds
     fun sessionStore(store: EncryptedSessionStore): SessionStore
+
+    @Binds
+    fun phoneData(data: DefaultPhoneData): PhoneData
 
     @Binds
     fun textCipher(cipher: KeystoreTextCipher): TextCipher

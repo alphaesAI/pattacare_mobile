@@ -60,6 +60,7 @@
     <string name="signin_forgot_password">Forgot your password?</string>
     <string name="signin_expired_title">Please sign in again</string>
     <string name="signin_expired_body">For your safety, you are asked to sign in again from time to time.</string>
+    <string name="signin_expired_unsent">Some answers are not sent yet. Sign in to send them.</string>
 
     <!-- Problems -->
     <string name="signin_wrong_password">The hospital number or password is not correct. Check them and try again.</string>

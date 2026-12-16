@@ -9,6 +9,9 @@ A dose answer is a FHIR MedicationAdministration:
   answered again
 
 Missed is never stored: it is a dose with no answer some time after it was due.
+
+An answer given without internet arrives later. The app then says when the patient answered, and
+that time is recorded and decides which day's doses it can be for.
 """
 
 import logging
@@ -70,6 +73,10 @@ class TooEarlyError(Exception):
     def __init__(self, opens_at: datetime) -> None:
         super().__init__("Too early to record this dose")
         self.opens_at = opens_at
+
+
+class AnswerTooOldError(Exception):
+    """The patient answered too long ago for it to be recorded now."""
 
 
 class AlreadyAnsweredError(Exception):
@@ -138,6 +145,7 @@ class MedicineService:
         self._missed_after = timedelta(minutes=settings.dose_missed_after_minutes)
         self._early = timedelta(minutes=settings.dose_early_minutes)
         self._undo = timedelta(minutes=settings.dose_undo_minutes)
+        self._answer_max_age = timedelta(days=settings.dose_answer_max_age_days)
 
     # ------------------------------------------------------------ public
 
@@ -159,18 +167,21 @@ class MedicineService:
         dose_id: str,
         answer: Answer,
         skip_reason: SkipReason | None = None,
+        answered_at: datetime | None = None,
     ) -> DoseView:
+        """Record an answer. `answered_at` is when the patient gave it, if the app says so."""
         patient_id = await self._patient_id(access_token)
         now = self._now()
-        dose, existing = await self._find_dose(access_token, patient_id, dose_id, now)
+        at = self._answer_time(answered_at, now)
+        dose, existing = await self._find_dose(access_token, patient_id, dose_id, at)
         if existing is not None:
             if self._same_answer(existing, answer):
                 return self._view(dose, existing, now)  # sent twice: nothing more to do
             raise AlreadyAnsweredError
-        if now < dose.at - self._early:
+        if at < dose.at - self._early:
             raise TooEarlyError(dose.at - self._early)
 
-        record = self._record(patient_id, dose, answer, skip_reason, now)
+        record = self._record(patient_id, dose, answer, skip_reason, at)
         saved, _ = await self._medplum.create(
             access_token, record, if_none_exist=f"identifier={DOSE_SYSTEM}|{dose.dose_id}"
         )
@@ -248,9 +259,10 @@ class MedicineService:
         return answers
 
     async def _find_dose(
-        self, access_token: str, patient_id: str, dose_id: str, now: datetime
+        self, access_token: str, patient_id: str, dose_id: str, at: datetime
     ) -> tuple[ScheduledDose, dict[str, Any] | None]:
-        day = now.astimezone(self._tz).date()
+        """The dose on the day of `at`, and its answer. A dose is only answered on its own day."""
+        day = at.astimezone(self._tz).date()
         doses = doses_on(await self._medicines(access_token, patient_id), day, self._tz)
         dose = next((d for d in doses if d.dose_id == dose_id), None)
         if dose is None:
@@ -259,6 +271,15 @@ class MedicineService:
         return dose, answers.get(dose_id)
 
     # ------------------------------------------------------------ rules
+
+    def _answer_time(self, answered_at: datetime | None, now: datetime) -> datetime:
+        # A time in the future means the phone's clock is wrong. The answer still counts, with
+        # the time it arrived.
+        if answered_at is None or answered_at > now:
+            return now
+        if now - answered_at > self._answer_max_age:
+            raise AnswerTooOldError
+        return answered_at
 
     @staticmethod
     def _same_answer(record: dict[str, Any], answer: Answer) -> bool:
@@ -301,7 +322,7 @@ class MedicineService:
         dose: ScheduledDose,
         answer: Answer,
         skip_reason: SkipReason | None,
-        now: datetime,
+        at: datetime,
     ) -> dict[str, Any]:
         patient = {"reference": f"Patient/{patient_id}"}
         record: dict[str, Any] = {
@@ -310,7 +331,7 @@ class MedicineService:
             "status": "completed" if answer is Answer.TAKEN else "not-done",
             **dose.medicine.medication,
             "subject": patient,
-            "effectiveDateTime": now.astimezone(UTC).isoformat(timespec="seconds"),
+            "effectiveDateTime": at.astimezone(UTC).isoformat(timespec="seconds"),
             "performer": [{"actor": patient}],
             "request": {"reference": f"MedicationRequest/{dose.medicine.id}"},
             "extension": [

@@ -20,7 +20,7 @@ Medication reminders are one of the app's three features. The patient sees their
 Also chosen in this step, each a setting that can be changed:
 
 - A dose can be recorded from **2 hours before** its time, not earlier. This stops a night dose being marked taken in the morning by mistake.
-- Only **today's** doses can be answered. Yesterday's cannot be changed from the app.
+- A dose can only be answered on **its own day**. An answer given without internet may arrive up to 3 days later (since step [A8](a8-unsent-answers.md)).
 - Times are read in the hospital's time zone, **Asia/Kolkata** by default.
 
 ## Where the data lives

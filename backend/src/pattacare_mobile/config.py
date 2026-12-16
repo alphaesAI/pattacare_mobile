@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     dose_missed_after_minutes: int = Field(default=60, ge=5, le=24 * 60)
     # How early before its time a dose may be recorded.
     dose_early_minutes: int = Field(default=120, ge=0, le=24 * 60)
+    # How old an answer may be when it arrives: it was given without internet and sent later.
+    dose_answer_max_age_days: int = Field(default=3, ge=0, le=30)
     # How long after recording an answer the patient may undo it.
     dose_undo_minutes: int = Field(default=10, ge=0, le=24 * 60)
 

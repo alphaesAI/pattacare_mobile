@@ -15,9 +15,13 @@ import androidx.work.WorkerParameters
 import com.pattacare.patient.core.data.medicines.MedicineRepository
 import com.pattacare.patient.core.data.medicines.RefreshResult
 import com.pattacare.patient.core.data.readings.ReadingRepository
+import com.pattacare.patient.core.data.session.PhoneData
+import com.pattacare.patient.core.data.session.SessionRepository
+import com.pattacare.patient.core.model.SessionState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import java.time.Duration
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -59,11 +63,24 @@ constructor(@ApplicationContext private val context: Context) {
         ).enqueueUniquePeriodicWork(REFRESH, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    /** Signed out with things not sent yet: they do not stay longer than they can be sent. */
+    fun removeOldUnsentDaily() {
+        val request = PeriodicWorkRequestBuilder<RemoveOldUnsentWorker>(Duration.ofHours(24)).build()
+        WorkManager.getInstance(
+            context,
+        ).enqueueUniquePeriodicWork(REMOVE_OLD, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
+    fun stopRemovingOldUnsent() {
+        WorkManager.getInstance(context).cancelUniqueWork(REMOVE_OLD)
+    }
+
     fun stopAll() {
         WorkManager.getInstance(context).run {
             cancelUniqueWork(SEND)
             cancelUniqueWork(SEND_READINGS)
             cancelUniqueWork(REFRESH)
+            cancelUniqueWork(REMOVE_OLD)
         }
     }
 
@@ -71,6 +88,7 @@ constructor(@ApplicationContext private val context: Context) {
         const val SEND = "send_medicine_answers"
         const val SEND_READINGS = "send_readings"
         const val REFRESH = "refresh_medicines"
+        const val REMOVE_OLD = "remove_old_unsent"
     }
 }
 
@@ -114,5 +132,21 @@ constructor(
         val result = repository.refresh()
         reminders.update()
         return if (result == RefreshResult.DONE) Result.success() else Result.retry()
+    }
+}
+
+@HiltWorker
+class RemoveOldUnsentWorker
+@AssistedInject
+constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val session: SessionRepository,
+    private val phoneData: PhoneData,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val state = session.state.first { it !is SessionState.Loading }
+        if (state is SessionState.SignedOut) phoneData.keepOnlyUnsent()
+        return Result.success()
     }
 }

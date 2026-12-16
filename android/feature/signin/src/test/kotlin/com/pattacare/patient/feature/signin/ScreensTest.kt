@@ -247,4 +247,11 @@ class ScreensTest {
         compose.waitForIdle()
         assertEquals(0, flags())
     }
+
+    @Test
+    fun `when something is not sent yet, the patient is told, without saying what`() {
+        signIn(SignInUiState(rememberedNumber = "TEST-0001", unsent = true), expired = true)
+
+        compose.onNodeWithText("Some answers are not sent yet. Sign in to send them.").assertIsDisplayed()
+    }
 }

@@ -28,6 +28,7 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -81,8 +82,11 @@ interface MedicineRepository {
     /** Sends answers saved without internet. False when it should be tried again later. */
     suspend fun sendWaiting(): Boolean
 
-    /** For sign-out: nothing about the patient stays on the phone. */
-    suspend fun clear()
+    /**
+     * For sign-out: nothing about the patient stays on the phone. With [keepUnsent], what the
+     * hospital does not have yet stays, as long as it can still be sent.
+     */
+    suspend fun clear(keepUnsent: Boolean = false)
 }
 
 @Singleton
@@ -95,6 +99,9 @@ constructor(
 ) : MedicineRepository {
     /** One send at a time, so an answer is never sent twice at once. */
     private val sending = Mutex()
+
+    /** Goes up at sign-out, so nothing is sent or saved for a patient who is gone. */
+    private val signOuts = AtomicInteger()
 
     override val snapshot: Flow<MedicinesSnapshot> =
         combine(dao.medicines(), dao.info(), dao.answers(), dao.pending()) { medicines, info, answers, pending ->
@@ -120,6 +127,7 @@ constructor(
         }
 
     override suspend fun refresh(): RefreshResult {
+        val signedIn = signOuts.get()
         val medicines: Response<com.pattacare.patient.core.network.MedicinesResponse>
         val today: Response<com.pattacare.patient.core.network.TodayResponse>
         try {
@@ -140,6 +148,7 @@ constructor(
         val zone = runCatching { ZoneId.of(list.timezone) }.getOrNull() ?: return RefreshResult.SERVICE_PROBLEM
         // Which of the two is right is not known, and a medicine is never left out silently.
         if (list.medicines.distinctBy { it.id }.size != list.medicines.size) return RefreshResult.SERVICE_PROBLEM
+        if (signOuts.get() != signedIn) return RefreshResult.DONE
         val now = clock.instant()
         dao.replaceMedicines(
             list.medicines.mapIndexedNotNull { index, medicine -> medicine.toEntity(index) },
@@ -147,6 +156,7 @@ constructor(
         )
         dao.replaceAnswers(day.doses.map { it.doseId }, day.doses.mapNotNull { it.toAnswerEntity() })
         dao.deleteAnswersBefore((now - KEEP_ANSWERS).toEpochMilli())
+        dao.deletePendingBefore((now - KEEP_ANSWERS).toEpochMilli())
         return RefreshResult.DONE
     }
 
@@ -181,7 +191,9 @@ constructor(
     }
 
     override suspend fun sendWaiting(): Boolean = sending.withLock {
+        val signedIn = signOuts.get()
         for (pending in dao.waiting()) {
+            if (signOuts.get() != signedIn) return@withLock false
             if (send(pending) == SendOutcome.LATER) return@withLock false
         }
         true
@@ -190,6 +202,7 @@ constructor(
     private enum class SendOutcome { SENT, LATER, REFUSED, ALREADY }
 
     private suspend fun send(pending: PendingAnswerEntity): SendOutcome {
+        val signedIn = signOuts.get()
         val response =
             try {
                 api.answer(
@@ -197,11 +210,14 @@ constructor(
                         doseId = pending.doseId,
                         answer = pending.answer.lowercase(),
                         skipReason = pending.skipReason?.lowercase(),
+                        answeredAt = Instant.ofEpochMilli(pending.answeredAtMs).toString(),
                     ),
                 )
             } catch (_: IOException) {
                 return SendOutcome.LATER
             }
+        // Signed out meanwhile. An answer that is kept is sent again, which is safe.
+        if (signOuts.get() != signedIn) return SendOutcome.LATER
         val body = response.body()
         if (response.isSuccessful && body != null) {
             dao.deletePending(pending.doseId)
@@ -270,10 +286,13 @@ constructor(
         return UndoResult.NotAllowed(response.apiError().message ?: UNDO_REFUSED)
     }
 
-    override suspend fun clear() = dao.clearAll()
+    override suspend fun clear(keepUnsent: Boolean) {
+        signOuts.incrementAndGet()
+        if (keepUnsent) dao.clearExceptPending((clock.instant() - KEEP_ANSWERS).toEpochMilli()) else dao.clearAll()
+    }
 
     private companion object {
-        /** Long enough for the "yesterday" edge around midnight. */
+        /** Also how long the backend accepts an answer that was given without internet. */
         val KEEP_ANSWERS: Duration = Duration.ofDays(3)
 
         /** Signed out meanwhile (the session renews or ends), or asked to wait. */

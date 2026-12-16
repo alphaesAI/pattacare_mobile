@@ -298,4 +298,28 @@ class CheckInRepositoryTest {
         fun ready(id: String, surface: String = EXAMPLE) =
             CheckInTodayResponse("ready", checkInId = id, a2ui = json(surface), surgeryDay = 6)
     }
+
+    @Test
+    fun `when the sign-in ends, answers not sent yet stay until midnight`() = runTest {
+        answered()
+        repository.clear(keepUnsent = true)
+        assertTrue(repository.unsent.first())
+        assertEquals(mapOf("PAIN_LEVEL" to CheckInAnswer.Pain(4)), repository().load().answers)
+
+        nextDay()
+        repository.clear(keepUnsent = true)
+        assertNull(dao.row.value)
+    }
+
+    @Test
+    fun `when the sign-in ends, a check-in without answers or already sent does not stay`() = runTest {
+        repository.load()
+        repository.clear(keepUnsent = true)
+        assertNull(dao.row.value)
+
+        answered()
+        repository.send()
+        repository.clear(keepUnsent = true)
+        assertNull(dao.row.value)
+    }
 }

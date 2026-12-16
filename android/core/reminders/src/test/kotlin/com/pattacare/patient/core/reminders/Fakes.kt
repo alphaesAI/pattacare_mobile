@@ -50,6 +50,10 @@ class FakeMedicineRepository(initial: MedicinesSnapshot, private val clock: Cloc
     override val snapshot = MutableStateFlow(initial)
     val answered = mutableListOf<Pair<String, DoseAnswer>>()
     var cleared = false
+    var keptUnsent = false
+
+    /** What else happens on the phone just before the medicines are removed. */
+    var beforeClearing: suspend () -> Unit = {}
 
     override suspend fun refresh() = RefreshResult.DONE
 
@@ -71,8 +75,9 @@ class FakeMedicineRepository(initial: MedicinesSnapshot, private val clock: Cloc
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() {
-        cleared = true
+    override suspend fun clear(keepUnsent: Boolean) {
+        beforeClearing()
+        if (keepUnsent) keptUnsent = true else cleared = true
         snapshot.value = MedicinesSnapshot(null, null, emptyList(), emptyMap(), emptyMap())
     }
 }
@@ -80,6 +85,7 @@ class FakeMedicineRepository(initial: MedicinesSnapshot, private val clock: Cloc
 class FakeReadingRepository : ReadingRepository {
     override val snapshot = MutableStateFlow(ReadingsSnapshot())
     var cleared = false
+    var keptUnsent = false
 
     override suspend fun refresh() = RefreshResult.DONE
 
@@ -90,8 +96,8 @@ class FakeReadingRepository : ReadingRepository {
 
     override suspend fun sendWaiting() = true
 
-    override suspend fun clear() {
-        cleared = true
+    override suspend fun clear(keepUnsent: Boolean) {
+        if (keepUnsent) keptUnsent = true else cleared = true
     }
 }
 
@@ -99,6 +105,7 @@ class FakeCheckInRepository : CheckInRepository {
     override val unsent = MutableStateFlow(false)
     override val onPhone = MutableStateFlow<CheckInToday?>(null)
     var cleared = false
+    var keptUnsent = false
 
     /** What the backend says, and how often it was asked. */
     var atHospital: CheckInToday = CheckInToday.NoInternet
@@ -115,7 +122,7 @@ class FakeCheckInRepository : CheckInRepository {
 
     override suspend fun send() = error("not used")
 
-    override suspend fun clear() {
-        cleared = true
+    override suspend fun clear(keepUnsent: Boolean) {
+        if (keepUnsent) keptUnsent = true else cleared = true
     }
 }

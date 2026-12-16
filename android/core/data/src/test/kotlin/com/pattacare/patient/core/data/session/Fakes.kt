@@ -1,5 +1,6 @@
 package com.pattacare.patient.core.data.session
 
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -9,9 +10,14 @@ import java.time.ZoneOffset
 class MemoryStore(var refresh: String? = null, var number: String? = null) : SessionStore {
     override suspend fun refreshToken() = refresh
 
-    override suspend fun saveRefreshToken(token: String?) {
+    var ended = false
+
+    override suspend fun saveRefreshToken(token: String?, ended: Boolean) {
         refresh = token
+        this.ended = ended
     }
+
+    override suspend fun ended() = ended
 
     override suspend fun hospitalNumber() = number
 
@@ -35,4 +41,23 @@ class ReversingCipher : TextCipher {
 
     override fun decrypt(encrypted: String) =
         if (encrypted.startsWith("enc:")) encrypted.removePrefix("enc:").reversed() else null
+}
+
+/** Counts what is removed from the phone. */
+class FakePhoneData : PhoneData {
+    override val unsent = MutableStateFlow(false)
+    var cleared = 0
+    var keptUnsent = 0
+
+    /** Runs while everything is being removed. */
+    var whileClearing: () -> Unit = {}
+
+    override suspend fun clear() {
+        whileClearing()
+        cleared++
+    }
+
+    override suspend fun keepOnlyUnsent() {
+        keptUnsent++
+    }
 }

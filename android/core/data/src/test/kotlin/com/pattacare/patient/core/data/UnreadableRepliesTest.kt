@@ -13,6 +13,7 @@ import com.pattacare.patient.core.data.readings.DefaultReadingRepository
 import com.pattacare.patient.core.data.readings.MemoryReadingDao
 import com.pattacare.patient.core.data.readings.SaveResult
 import com.pattacare.patient.core.data.session.DefaultSessionRepository
+import com.pattacare.patient.core.data.session.FakePhoneData
 import com.pattacare.patient.core.data.session.MemoryStore
 import com.pattacare.patient.core.data.session.TestClock
 import com.pattacare.patient.core.database.AnswerEntity
@@ -74,6 +75,7 @@ class UnreadableRepliesTest {
         NetworkModule.authApi(config, client),
         { NetworkModule.pattacareApi(config, client) },
         store,
+        { FakePhoneData() },
         clock,
         CoroutineScope(Dispatchers.Unconfined),
     )

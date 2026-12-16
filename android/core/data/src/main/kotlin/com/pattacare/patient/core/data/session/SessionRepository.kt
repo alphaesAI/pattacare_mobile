@@ -65,6 +65,8 @@ constructor(
     // Lazy: the main API's client needs this class for its tokens, so it is created later.
     private val api: dagger.Lazy<PattacareApi>,
     private val store: SessionStore,
+    // Lazy for the same reason.
+    private val phoneData: dagger.Lazy<PhoneData>,
     private val clock: Clock,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) : SessionRepository,
@@ -86,7 +88,13 @@ constructor(
     init {
         scope.launch {
             _state.value =
-                if (store.refreshToken() != null) SessionState.SignedIn else SessionState.SignedOut()
+                if (store.refreshToken() !=
+                    null
+                ) {
+                    SessionState.SignedIn
+                } else {
+                    SessionState.SignedOut(expired = store.ended())
+                }
         }
     }
 
@@ -122,8 +130,11 @@ constructor(
         val tokens = response.body()
         if (!response.isSuccessful || tokens == null) return SignInResult.Failure(problem(response))
 
-        renewal.withLock { keep(tokens) }
+        // What an earlier patient could not send is removed before anything can be sent or shown
+        // for this one. Capital and small letters count in a hospital number, as on the backend.
+        if (hospitalNumber.trim() != store.hospitalNumber()?.trim()) phoneData.get().clear()
         store.saveHospitalNumber(hospitalNumber)
+        renewal.withLock { keep(tokens) }
         refreshPatient()
         val patient = _patient.value ?: Patient(id = "", name = "", hospitalNumber = hospitalNumber)
         if (enter) _state.value = SessionState.SignedIn
@@ -211,7 +222,7 @@ constructor(
         access = null
         accessExpires = Instant.EPOCH
         _patient.value = null
-        store.saveRefreshToken(null)
+        store.saveRefreshToken(null, ended = expired)
         _state.value = SessionState.SignedOut(expired)
     }
 

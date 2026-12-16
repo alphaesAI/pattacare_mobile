@@ -263,6 +263,111 @@ def test_yesterdays_dose_cannot_be_answered_today(api: TestClient, clock: Clock)
     assert response.json()["error"]["code"] == "dose_not_found"
 
 
+# ------------------------------------------------------------------ answers that arrive later
+
+
+def ist(hour: int, minute: int = 0, day: int = 13) -> str:
+    return datetime(2026, 12, day, hour, minute, tzinfo=IST).isoformat()
+
+
+def send_later(api: TestClient, dose_id: str, answered_at: str, value: str = "taken"):  # type: ignore[no-untyped-def]
+    body = {"dose_id": dose_id, "answer": value, "answered_at": answered_at}
+    return api.post("/v1/medicines/doses", json=body)
+
+
+@pytest.mark.usefixtures("metformin")
+def test_an_answer_sent_later_keeps_the_time_of_the_tap(
+    api: TestClient, clock: Clock, fake: FakeMedplum
+) -> None:
+    dose_id = dose(api, 1)["dose_id"]
+    clock.set(22, 30)
+
+    body = send_later(api, dose_id, ist(20, 5)).json()
+
+    assert body["status"] == "taken"
+    assert datetime.fromisoformat(body["answered_at"]) == datetime.fromisoformat(ist(20, 5))
+    [record] = list(fake.administrations.values())
+    assert record["effectiveDateTime"] == "2026-12-13T14:35:00+00:00"
+    assert dose(api, 1)["status"] == "taken"
+    # The minutes to undo count from the tap.
+    assert body["can_undo"] is False
+
+
+@pytest.mark.usefixtures("metformin")
+def test_an_answer_may_arrive_after_midnight(
+    api: TestClient, clock: Clock, fake: FakeMedplum
+) -> None:
+    dose_id = dose(api, 1)["dose_id"]
+    clock.set(7, 0, day=15)
+
+    for _ in range(2):  # sent twice: still one record
+        response = send_later(api, dose_id, ist(21, 30))
+        assert response.status_code == 200
+        assert response.json()["status"] == "taken_late"
+
+    assert len(fake.administrations) == 1
+    assert send_later(api, dose_id, ist(21, 30), "skipped").status_code == 409
+    # It does not count for the new day.
+    assert {d["status"] for d in doses(api)} == {"upcoming"}
+
+
+@pytest.mark.usefixtures("metformin")
+def test_the_tap_must_be_on_the_day_of_the_dose(api: TestClient, clock: Clock) -> None:
+    dose_id = dose(api, 1)["dose_id"]
+    clock.set(9, 0, day=14)
+
+    response = send_later(api, dose_id, ist(8, 0, day=14))
+
+    assert response.status_code == 404
+
+
+@pytest.mark.usefixtures("metformin")
+def test_the_tap_must_not_be_too_early(api: TestClient, clock: Clock) -> None:
+    dose_id = dose(api, 1)["dose_id"]
+    clock.set(20, 30)
+
+    response = send_later(api, dose_id, ist(17, 59))
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "too_early"
+
+
+@pytest.mark.usefixtures("metformin")
+def test_an_answer_older_than_three_days_is_refused(
+    api: TestClient, clock: Clock, fake: FakeMedplum
+) -> None:
+    dose_id = dose(api)["dose_id"]
+
+    clock.set(8, 6, day=16)
+    response = send_later(api, dose_id, ist(8, 5))
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "answer_too_old"
+    assert not fake.administrations
+
+    clock.set(8, 5, day=16)
+    assert send_later(api, dose_id, ist(8, 5)).status_code == 200
+
+
+@pytest.mark.usefixtures("metformin")
+def test_a_phone_clock_that_is_ahead_uses_the_time_of_arrival(
+    api: TestClient, clock: Clock
+) -> None:
+    dose_id = dose(api)["dose_id"]
+    clock.set(8, 10)
+
+    body = send_later(api, dose_id, ist(8, 40)).json()
+
+    assert datetime.fromisoformat(body["answered_at"]) == datetime.fromisoformat(ist(8, 10))
+
+
+@pytest.mark.usefixtures("metformin")
+def test_the_time_of_the_tap_needs_a_time_zone(api: TestClient, clock: Clock) -> None:
+    dose_id = dose(api)["dose_id"]
+    clock.set(8, 10)
+
+    assert send_later(api, dose_id, "2026-12-13T08:05:00").status_code == 422
+
+
 def test_another_patients_dose_is_not_found(
     api: TestClient, clock: Clock, fake: FakeMedplum
 ) -> None:

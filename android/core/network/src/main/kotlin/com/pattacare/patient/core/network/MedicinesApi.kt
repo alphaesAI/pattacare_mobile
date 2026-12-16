@@ -63,4 +63,6 @@ data class AnswerRequest(
     /** taken or skipped. */
     val answer: String,
     @SerialName("skip_reason") val skipReason: String? = null,
+    /** When the patient answered, ISO 8601: the answer may be sent later. */
+    @SerialName("answered_at") val answeredAt: String? = null,
 )
