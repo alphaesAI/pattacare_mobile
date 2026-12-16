@@ -68,6 +68,13 @@ uv run python -m pattacare_mobile.cli issue-code <MRN>
 
 Type the MRN exactly as the hospital stores it, with the same capital and small letters: `abc123456` and `ABC123456` are different patients. It prints the code once, for example `K7QM-3HXP`, valid for 72 hours and single use. Any earlier unused code for the patient stops working. Only a keyed hash of the code is stored, in a Medplum `Task` on the patient.
 
+## Health checks
+
+| Path | What it says |
+| --- | --- |
+| `GET /health` | This service runs |
+| `GET /health/ready` | Patients can use it, because Medplum answers too. Otherwise 503. Medplum is asked at most once in ten seconds. |
+
 ## Run it on your computer
 
 You need [uv](https://docs.astral.sh/uv/) 0.11 or newer. It installs Python 3.13 and the exact library versions from `uv.lock`.
@@ -99,17 +106,19 @@ docker build -t pattacare-mobile-backend .
 docker run --rm -p 8010:8000 pattacare-mobile-backend
 ```
 
-The image runs as a non-root user with `PATTACARE_ENVIRONMENT=production`.
+The image runs as a non-root user with `PATTACARE_ENVIRONMENT=production`. How to run it on a server: [deploy/README.md](../deploy/README.md).
 
 ## Settings
 
-All settings are environment variables starting with `PATTACARE_`. `.env.example` lists them.
+All settings are environment variables starting with `PATTACARE_`. `.env.example` lists them. Any of them can also be a file in `/run/secrets`, named like the variable in small letters. On a server the secrets are files. A variable wins over a file.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PATTACARE_ENVIRONMENT` | `development` | `development`, `test` or `production`. Production hides the API docs. |
 | `PATTACARE_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
 | `PATTACARE_MEDPLUM_*` | none | Medplum address, project, the patients' sign-in client, the backend's own client and secret, and the patient access policy. See `.env.example`. |
+| `PATTACARE_MEDPLUM_INTERNAL_HOST` | none | Medplum's name inside Docker, when it runs on the same server. http is then allowed for exactly this name. |
+| `FORWARDED_ALLOW_IPS` | `127.0.0.1` | The address of the proxy in front (read by uvicorn). Only its `X-Forwarded-For` is trusted. |
 | `PATTACARE_MRN_SYSTEM` | none | Identifier system of the MRN on Patient records |
 | `PATTACARE_PATIENT_EMAIL_DOMAIN` | `patients.pattacare.com` | Domain of the hidden login email |
 | `PATTACARE_ACTIVATION_CODE_KEY` | none | Secret for hashing one-time codes, at least 32 characters |
@@ -133,7 +142,8 @@ Without the Medplum and sign-in settings the service starts, but sign-in answers
 ## Limits to know
 
 - The sign-in lock and the per-address limit are kept in memory. That is right for one backend process. Running several processes needs a shared store such as Redis.
-- Behind a reverse proxy, the per-address limit sees the proxy's address unless uvicorn is told to trust the proxy's forwarded headers. This is set up when the backend moves to the server.
+- Behind a proxy, `FORWARDED_ALLOW_IPS` must name it. Otherwise all phones look like one, and the log says so.
+- Phones behind one shared address, such as a hospital's Wi-Fi, share Medplum's limit of 5 sign-ins a minute.
 
 ## Privacy in logs
 

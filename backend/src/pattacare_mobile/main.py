@@ -43,8 +43,10 @@ def create_app(
         medplum: MedplumClient | None = None
         main: MainSystemClient | None = None
         app.state.checkin_service = None
+        app.state.ready_check = None
         if settings.medplum_configured:
             medplum = build_medplum_client(settings, medplum_transport)
+            app.state.ready_check = health.ReadyCheck(medplum.is_ready)
             app.state.auth_service = AuthService(settings, medplum)
             app.state.medicine_service = MedicineService(
                 settings, medplum, app.state.auth_service, now

@@ -3,9 +3,9 @@ name: Backend checks
 on:
   push:
     branches: [main]
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "deploy/**", ".github/workflows/backend.yml"]
   pull_request:
-    paths: ["backend/**", ".github/workflows/backend.yml"]
+    paths: ["backend/**", "deploy/**", ".github/workflows/backend.yml"]
 
 permissions:
   contents: read
@@ -38,7 +38,11 @@ jobs:
 
   docker:
     name: Docker image builds and starts
+    needs: test
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # only used on main, to publish the tested image
     timeout-minutes: 10
     defaults:
       run:
@@ -47,20 +51,49 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker build -t pattacare-mobile-backend:ci .
+      - run: docker build --build-arg "REVISION=$GITHUB_SHA" -t pattacare-mobile-backend:ci .
       - name: Health check answers inside the container
         run: |
           # Production mode needs every Medplum setting. These are made-up values: the
           # health check does not call Medplum.
-          docker run -d --name api -p 8000:8000 \
+          # The two secrets are files, as on a server.
+          mkdir "$RUNNER_TEMP/secrets"
+          echo ci > "$RUNNER_TEMP/secrets/pattacare_medplum_admin_client_secret"
+          echo ci-only-not-a-real-key-0123456789abcdef > "$RUNNER_TEMP/secrets/pattacare_activation_code_key"
+          docker run -d --name api -p 8000:8000 -v "$RUNNER_TEMP/secrets:/run/secrets:ro" \
             -e PATTACARE_MEDPLUM_BASE_URL=https://medplum.invalid/ \
             -e PATTACARE_MEDPLUM_PROJECT_ID=ci \
             -e PATTACARE_MEDPLUM_PATIENT_CLIENT_ID=ci \
             -e PATTACARE_MEDPLUM_ADMIN_CLIENT_ID=ci \
-            -e PATTACARE_MEDPLUM_ADMIN_CLIENT_SECRET=ci \
             -e PATTACARE_MEDPLUM_PATIENT_ACCESS_POLICY_ID=ci \
             -e PATTACARE_MRN_SYSTEM=https://hospital.invalid/mrn \
-            -e PATTACARE_ACTIVATION_CODE_KEY=ci-only-not-a-real-key-0123456789abcdef \
             pattacare-mobile-backend:ci
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 1; done
           docker logs api; exit 1
+      - name: The server files are valid
+        working-directory: deploy
+        run: |
+          cp backend.env.example backend.env
+          BACKEND_IMAGE=ci MEDPLUM_NETWORK=ci docker compose config --quiet
+          # Nginx only checks the site file here, with a made-up certificate.
+          site="$RUNNER_TEMP/nginx" && mkdir -p "$site/tls"
+          sed 's/MOBILE_DOMAIN/mobile.invalid/g' nginx/pattacare-mobile.conf > "$site/site.conf"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=mobile.invalid \
+            -keyout "$site/tls/privkey.pem" -out "$site/tls/fullchain.pem" 2> /dev/null
+          docker run --rm -v "$site/site.conf:/etc/nginx/conf.d/default.conf:ro" \
+            -v "$site/tls:/etc/letsencrypt/live/mobile.invalid:ro" \
+            nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236 nginx -t
+
+      # The server runs exactly this image, by the fingerprint printed here. Nothing is installed
+      # on a server by this step.
+      - name: Publish the tested image
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/pattacare-mobile-backend"
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag pattacare-mobile-backend:ci "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          docker logout ghcr.io
+          docker inspect --format '{{index .RepoDigests 0}}' "$image:$GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"

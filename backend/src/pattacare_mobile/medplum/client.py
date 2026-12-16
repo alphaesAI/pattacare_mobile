@@ -20,9 +20,12 @@ from urllib.parse import quote
 
 import httpx2
 
+from ..client_address import client_address_var
+
 logger = logging.getLogger("pattacare_mobile.medplum")
 
 FHIR = "fhir/R4/"
+READY_TIMEOUT_SECONDS = 3.0
 
 
 class MedplumError(Exception):
@@ -135,7 +138,14 @@ class MedplumClient:
 
     # ---------------------------------------------------------------- plumbing
 
-    async def _send(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
+    async def _send(
+        self, method: str, url: str, *, for_patient: bool = True, **kwargs: Any
+    ) -> httpx2.Response:
+        """Calls for a patient carry the phone's address, so Medplum counts sign-ins per phone
+        and not all patients together. The backend's own calls do not."""
+        address = client_address_var.get()
+        if for_patient and address:
+            kwargs["headers"] = {**(kwargs.get("headers") or {}), "X-Forwarded-For": address}
         try:
             response = await self._http.request(method, url, **kwargs)
         except httpx2.HTTPError as exc:
@@ -157,6 +167,7 @@ class MedplumClient:
                 response = await self._send(
                     "POST",
                     "oauth2/token",
+                    for_patient=False,
                     data={
                         "grant_type": "client_credentials",
                         "client_id": self._admin_client_id,
@@ -172,7 +183,17 @@ class MedplumClient:
 
     async def _admin(self, method: str, url: str, **kwargs: Any) -> httpx2.Response:
         headers = {**(kwargs.pop("headers", None) or {}), **await self._admin_headers()}
-        return await self._send(method, url, headers=headers, **kwargs)
+        return await self._send(method, url, for_patient=False, headers=headers, **kwargs)
+
+    async def is_ready(self) -> bool:
+        """Medplum's own health check: it answers, and so do its database and cache."""
+        try:
+            response = await self._send(
+                "GET", "healthcheck", for_patient=False, timeout=READY_TIMEOUT_SECONDS
+            )
+        except MedplumError:
+            return False
+        return response.status_code == 200
 
     # ---------------------------------------------------------------- patients
 

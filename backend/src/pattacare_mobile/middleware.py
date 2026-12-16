@@ -9,6 +9,7 @@ from collections.abc import Awaitable, Callable
 from fastapi import Request, Response
 from fastapi.responses import JSONResponse
 
+from .client_address import client_address_var, valid_address
 from .log_config import request_id_var
 
 logger = logging.getLogger("pattacare_mobile.requests")
@@ -23,6 +24,17 @@ SECURITY_HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Frame-Options": "DENY",
 }
+
+
+def _warn_if_proxy_not_trusted(request: Request) -> None:
+    """A proxy named a phone, but uvicorn did not believe it: then all phones look like one, and
+    sign-in stops for everybody after a few patients. Said once, so the log is not flooded."""
+    state = request.app.state
+    named = request.headers.get("x-forwarded-for")
+    host = request.client.host if request.client else ""
+    if named and host not in named and not getattr(state, "proxy_warning_given", False):
+        state.proxy_warning_given = True
+        logger.warning("The proxy in front is not trusted: set FORWARDED_ALLOW_IPS to its address")
 
 
 def _request_id(request: Request) -> str:
@@ -42,7 +54,11 @@ async def request_context(
 ) -> Response:
     request_id = _request_id(request)
     token = request_id_var.set(request_id)
+    address_token = client_address_var.set(
+        valid_address(request.client.host if request.client else None)
+    )
     started = time.perf_counter()
+    _warn_if_proxy_not_trusted(request)
     try:
         try:
             response = await call_next(request)
@@ -65,4 +81,5 @@ async def request_context(
         )
         return response
     finally:
+        client_address_var.reset(address_token)
         request_id_var.reset(token)

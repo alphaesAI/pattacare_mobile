@@ -163,6 +163,8 @@ class FakeMedplum:
         if self.rate_limited:
             return outcome(429, "Too many requests")
         method = request.method
+        if method == "GET" and path == "/healthcheck":
+            return httpx2.Response(200, json={"ok": True, "postgres": True, "redis": True})
         if method == "POST" and path == "/oauth2/token":
             return self._token(request)
         if method == "POST" and path == "/auth/login":

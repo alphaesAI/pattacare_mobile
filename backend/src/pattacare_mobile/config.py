@@ -1,12 +1,21 @@
-"""Settings, read from environment variables (and a local `.env` file in development)."""
+"""Settings, read from environment variables (and a local `.env` file in development).
+
+On a server the secrets come from files instead: one file per setting in `/run/secrets`, named
+like the variable in small letters, e.g. `/run/secrets/pattacare_medplum_admin_client_secret`.
+"""
 
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+SECRETS_DIR = Path("/run/secrets")
+LOCAL_HOSTS = ("localhost", "127.0.0.1")
 
 
 class Environment(StrEnum):
@@ -24,6 +33,8 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
+        # A settings error must not print the values: secrets would end up in the server's log.
+        hide_input_in_errors=True,
     )
 
     environment: Environment = Environment.DEVELOPMENT
@@ -32,6 +43,9 @@ class Settings(BaseSettings):
     # ---- Medplum ----
     # All Medplum settings must be set for sign-in to work; see `medplum_configured`.
     medplum_base_url: str | None = None
+    # Only when Medplum runs on the same server: its name inside Docker, e.g. `medplum`. http is
+    # then allowed for exactly this name, because the calls never leave the server.
+    medplum_internal_host: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]*$")
     medplum_project_id: str | None = None
     # Public ClientApplication that patients sign in through (authorization code + PKCE).
     medplum_patient_client_id: str | None = None
@@ -110,20 +124,36 @@ class Settings(BaseSettings):
             )
         )
 
+    def _is_safe(self, address: str, internal_host: str | None = None) -> bool:
+        """Patient data and secrets only travel encrypted, or inside one computer."""
+        parts = urlsplit(address)
+        if not parts.hostname:
+            return False
+        if parts.scheme == "https":
+            return True
+        if parts.scheme != "http":
+            return False
+        if internal_host and parts.hostname == internal_host:
+            return True
+        return self.environment is not Environment.PRODUCTION and parts.hostname in LOCAL_HOSTS
+
     @model_validator(mode="after")
     def _check(self) -> Self:
-        if self.medplum_base_url and not self.medplum_base_url.startswith("https://"):
-            local = self.medplum_base_url.startswith(("http://localhost", "http://127.0.0.1"))
-            if self.environment is Environment.PRODUCTION or not local:
-                raise ValueError("medplum_base_url must use https (http only for localhost)")
+        if self.medplum_base_url and not self._is_safe(
+            self.medplum_base_url, self.medplum_internal_host
+        ):
+            raise ValueError(
+                "medplum_base_url must use https (http only for localhost in development, or for "
+                "medplum_internal_host)"
+            )
         try:
             ZoneInfo(self.hospital_timezone)
         except (ZoneInfoNotFoundError, ValueError) as exc:
             raise ValueError("hospital_timezone must be an IANA time zone") from exc
-        if self.main_api_base_url and not self.main_api_base_url.startswith("https://"):
-            local = self.main_api_base_url.startswith(("http://localhost", "http://127.0.0.1"))
-            if self.environment is Environment.PRODUCTION or not local:
-                raise ValueError("main_api_base_url must use https (http only for localhost)")
+        if self.main_api_base_url and not self._is_safe(self.main_api_base_url):
+            raise ValueError(
+                "main_api_base_url must use https (http only for localhost in development)"
+            )
         main_key = self.main_api_key
         if main_key is not None and len(main_key.get_secret_value()) < 32:
             raise ValueError("main_api_key must be at least 32 characters")
@@ -137,4 +167,9 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return load_settings()
+
+
+def load_settings(secrets_dir: Path = SECRETS_DIR) -> Settings:
+    # An environment variable wins over a file with the same name.
+    return Settings(_secrets_dir=secrets_dir if secrets_dir.is_dir() else None)

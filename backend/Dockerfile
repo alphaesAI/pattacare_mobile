@@ -23,6 +23,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PATTACARE_ENVIRONMENT=production
 USER appuser
+# Which commit this image was built from. CI sets it.
+ARG REVISION=unknown
+LABEL org.opencontainers.image.source="https://github.com/alphaesAI/pattacare_mobile" \
+      org.opencontainers.image.revision="${REVISION}"
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]

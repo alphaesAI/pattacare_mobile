@@ -1,10 +1,11 @@
 import json
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from pattacare_mobile.config import Environment, Settings
+from pattacare_mobile.config import Environment, Settings, load_settings
 from pattacare_mobile.log_config import JsonFormatter
 from pattacare_mobile.main import create_app
 from tests.conftest import configured_settings
@@ -41,6 +42,62 @@ def test_http_is_allowed_only_for_a_local_medplum_in_development() -> None:
     assert local.medplum_base_url == "http://localhost:8103/"
     with pytest.raises(ValueError, match="https"):
         configured_settings(medplum_base_url="http://medplum.example/")
+
+
+@pytest.mark.parametrize(
+    "address",
+    [
+        "http://localhost.example.com/",
+        "http://127.0.0.1.example.com/",
+        "http://localhost@example.com/",
+        "ftp://localhost/",
+        "https:///fhir",
+        "medplum",
+    ],
+)
+def test_addresses_that_only_look_local_are_refused(address: str) -> None:
+    with pytest.raises(ValueError, match="https"):
+        configured_settings(medplum_base_url=address)
+    with pytest.raises(ValueError, match="https"):
+        configured_settings(main_api_base_url=address)
+
+
+def test_http_is_allowed_for_the_one_named_medplum_on_the_same_server() -> None:
+    inside = {"environment": Environment.PRODUCTION, "medplum_internal_host": "medplum"}
+    assert configured_settings(medplum_base_url="http://medplum:8103/", **inside)
+    for address in ("http://other:8103/", "http://medplum.example.com/", "http://localhost:8103/"):
+        with pytest.raises(ValueError, match="https"):
+            configured_settings(medplum_base_url=address, **inside)
+    # Only for Medplum, not for the main system.
+    with pytest.raises(ValueError, match="https"):
+        configured_settings(main_api_base_url="http://medplum:8103/", **inside)
+
+
+@pytest.mark.parametrize("name", ["medplum.example.com", "10.0.0.1", "", "med plum"])
+def test_the_inside_name_cannot_be_an_internet_address(name: str) -> None:
+    with pytest.raises(ValueError, match="medplum_internal_host"):
+        configured_settings(medplum_internal_host=name)
+
+
+def test_secrets_are_read_from_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)  # away from a local .env
+    folder = tmp_path / "secrets"
+    folder.mkdir()
+    (folder / "pattacare_medplum_admin_client_secret").write_text("from-the-file\n")
+
+    secret = load_settings(folder).medplum_admin_client_secret
+
+    assert secret is not None
+    assert secret.get_secret_value() == "from-the-file"
+    assert "from-the-file" not in repr(load_settings(folder))
+    assert load_settings(tmp_path / "missing").medplum_admin_client_secret is None
+
+
+def test_a_settings_error_does_not_print_secrets() -> None:
+    with pytest.raises(ValueError, match="at least 32") as error:
+        Settings(_env_file=None, activation_code_key="short-and-secret")  # type: ignore[call-arg]
+
+    assert "short-and-secret" not in str(error.value)
 
 
 def test_a_short_activation_code_key_is_refused() -> None:

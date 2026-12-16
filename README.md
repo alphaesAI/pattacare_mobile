@@ -24,6 +24,7 @@ The app talks only to the mobile backend. It never holds Medplum credentials. Ea
 | --- | --- |
 | [`backend/`](backend/) | Mobile backend (Python, FastAPI) |
 | [`android/`](android/) | Android app (Kotlin, Jetpack Compose) |
+| [`deploy/`](deploy/) | How to run the backend on a server |
 | [`docs/`](docs/) | What we build, the decisions and why, research, each step, and the prompts |
 
 ## Status

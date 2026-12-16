@@ -1,0 +1,52 @@
+# The mobile backend on a server, next to the Medplum that already runs there.
+# It only joins Medplum's network. It does not change or restart anything else.
+# How to use it: README.md in this folder.
+name: pattacare-mobile
+
+services:
+  backend:
+    # Always the full fingerprint (…@sha256:…), so the server runs exactly the tested image.
+    image: ${BACKEND_IMAGE:?set BACKEND_IMAGE in .env}
+    restart: unless-stopped
+    env_file: backend.env
+    environment:
+      PATTACARE_ENVIRONMENT: production
+      # Nginx runs on the server itself and reaches the container through this gateway. Only its
+      # X-Forwarded-For header is trusted.
+      FORWARDED_ALLOW_IPS: ${GATEWAY_IP:-172.30.99.1}
+    secrets:
+      - pattacare_medplum_admin_client_secret
+      - pattacare_activation_code_key
+    # Only the server itself can reach it. Without 127.0.0.1, Docker opens it to the internet.
+    ports: ["127.0.0.1:${BACKEND_PORT:-8020}:8000"]
+    networks:
+      front:
+        # Nginx's calls must arrive through this network, or the backend does not trust them and
+        # sees all phones as one. Needs Docker 28 and Compose 2.33 or newer.
+        gw_priority: 1
+      medplum:
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+
+networks:
+  front:
+    ipam:
+      config:
+        - subnet: ${FRONT_SUBNET:-172.30.99.0/24}
+          gateway: ${GATEWAY_IP:-172.30.99.1}
+  medplum:
+    external: true
+    name: ${MEDPLUM_NETWORK:?set MEDPLUM_NETWORK in .env}
+
+secrets:
+  pattacare_medplum_admin_client_secret:
+    file: ./secrets/pattacare_medplum_admin_client_secret
+  pattacare_activation_code_key:
+    file: ./secrets/pattacare_activation_code_key
