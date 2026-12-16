@@ -232,6 +232,7 @@ private fun ReceivedScreen(state: CheckInUiState, message: String, actions: Chec
                 Modifier.padding(horizontal = 22.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
+                ReminderCard(state, actions.onRemind)
                 Notice(
                     stringResource(R.string.checkin_received_title),
                     stringResource(R.string.checkin_call_if_unwell),

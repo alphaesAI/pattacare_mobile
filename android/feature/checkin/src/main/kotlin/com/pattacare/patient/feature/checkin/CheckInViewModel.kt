@@ -15,6 +15,8 @@ import com.pattacare.patient.core.model.Dose
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.reminders.CheckInReminder
+import com.pattacare.patient.core.reminders.CheckInReminderSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,6 +48,18 @@ sealed interface CheckInPage {
 /** A tap on the medicine checklist, saved when the patient goes on. */
 enum class DoseChoice { TAKEN, SKIPPED, NO_STOCK }
 
+/** "Remind you tomorrow?" after the first check-in that was sent. */
+enum class ReminderQuestion {
+    /** Not asked: notifications are already on, or it was answered before. */
+    NONE,
+    ASK,
+    ON,
+    OFF,
+
+    /** The patient said yes, but the phone does not allow it. */
+    BLOCKED,
+}
+
 data class CheckInUiState(
     /** Null while today's check-in is being fetched. */
     val today: CheckInToday? = null,
@@ -66,6 +80,8 @@ data class CheckInUiState(
     val questionsChanged: Boolean = false,
     /** The hospital had an earlier version of these answers. */
     val alreadyReceived: Boolean = false,
+    val reminder: ReminderQuestion = ReminderQuestion.NONE,
+    val reminderTime: LocalTime = CheckInReminder().time,
 ) {
     val step: CheckInStep? get() = (page as? CheckInPage.Step)?.let { steps.getOrNull(it.index) }
 
@@ -86,6 +102,7 @@ constructor(
     private val medicines: MedicineRepository,
     private val session: SessionRepository,
     private val clock: Clock,
+    private val reminders: CheckInReminderSettings,
 ) : ViewModel() {
     private val local = MutableStateFlow(CheckInUiState(time = now()))
 
@@ -272,8 +289,13 @@ constructor(
             local.update { it.copy(sending = false) }
             when (result) {
                 is SendCheckInResult.Received -> {
+                    val ask = reminders.choice.value.on && !reminders.canNotify() && !reminders.asked()
                     local.update {
-                        it.goTo(CheckInPage.Received(result.message)).copy(today = CheckInToday.Done(it.surgeryDay))
+                        it.goTo(CheckInPage.Received(result.message)).copy(
+                            today = CheckInToday.Done(it.surgeryDay),
+                            reminder = if (ask) ReminderQuestion.ASK else ReminderQuestion.NONE,
+                            reminderTime = reminders.choice.value.time,
+                        )
                     }
                 }
 
@@ -299,6 +321,22 @@ constructor(
             start()
             local.update { it.copy(questionsChanged = true) }
         }
+    }
+
+    /** The answer to "Remind you tomorrow?". With yes, the phone was asked for its permission before. */
+    fun remind(yes: Boolean) {
+        reminders.markAsked()
+        local.update {
+            it.copy(
+                reminder =
+                when {
+                    !yes -> ReminderQuestion.OFF
+                    reminders.canNotify() -> ReminderQuestion.ON
+                    else -> ReminderQuestion.BLOCKED
+                },
+            )
+        }
+        viewModelScope.launch { reminders.setOn(yes) }
     }
 
     fun finish() {

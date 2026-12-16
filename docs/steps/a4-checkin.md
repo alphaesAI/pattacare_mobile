@@ -100,5 +100,4 @@ On the user's phone (Realme, Android 13), signed in as the test patient on the r
 
 - **The real questions**: the check-in API in the main PattaCare system (approval A12).
 - **Part 2**: the body pain map (a doctor decides the places and how they are scored) and the wound photo (the patient's consent, safe storage, and a person who looks at the photos).
-- **The daily check-in reminder.**
 - **What the app shows after a high-risk check-in** (approval A14, words from a doctor).

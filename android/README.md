@@ -13,7 +13,7 @@ Native Android app for patients, written in Kotlin with Jetpack Compose and Mate
 | `core/network` | The connection to the mobile backend |
 | `core/data` | Repositories |
 | `core/database` | The medicines, readings and today's check-in saved on the phone |
-| `core/reminders` | Medicine reminders and background sending |
+| `core/reminders` | Medicine and check-in reminders, and background sending |
 | `feature/signin` | The sign-in screens |
 | `feature/today` | The Today tab |
 | `feature/medicines` | The Medicines tab |

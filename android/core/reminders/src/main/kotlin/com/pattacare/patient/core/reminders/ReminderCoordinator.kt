@@ -31,6 +31,7 @@ constructor(
     private val readings: ReadingRepository,
     private val checkIn: CheckInRepository,
     private val reminders: Reminders,
+    private val checkInReminders: CheckInReminders,
     private val work: BackgroundWork,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -56,6 +57,7 @@ constructor(
                 if (snapshot.readings.any { it.sending == Sending.WAITING }) work.sendReadingsSoon()
             }
         }
+        launch { checkInReminders.follow() }
         repository.snapshot.collectLatest { snapshot ->
             if (snapshot.pending.values.any { it.sending == Sending.WAITING }) work.sendAnswersSoon()
             reminders.update()
@@ -66,6 +68,7 @@ constructor(
     private suspend fun stop() {
         work.stopAll()
         reminders.stopAll()
+        checkInReminders.stopAll()
         repository.clear()
         readings.clear()
         checkIn.clear()

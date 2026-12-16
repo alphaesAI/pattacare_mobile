@@ -22,6 +22,8 @@ import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.ServerStatus
 import com.pattacare.patient.core.model.SessionState
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.reminders.CheckInReminder
+import com.pattacare.patient.core.reminders.CheckInReminderSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +38,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalTime
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileViewModelTest {
@@ -119,7 +122,26 @@ class ProfileViewModelTest {
         override suspend fun clear() = Unit
     }
 
+    /** The reminder settings in memory. [notify]: the phone allows notifications. */
+    private class FakeReminders(var notify: Boolean = false) : CheckInReminderSettings {
+        override val choice = MutableStateFlow(CheckInReminder())
+        private var asked = false
+
+        override fun canNotify() = notify
+
+        override suspend fun setOn(on: Boolean) = choice.update { it.copy(on = on) }
+
+        override suspend fun setTime(time: LocalTime) = choice.update { it.copy(time = time) }
+
+        override fun asked() = asked
+
+        override fun markAsked() {
+            asked = true
+        }
+    }
+
     private val session = FakeSession()
+    private val reminders = FakeReminders()
     private val checkIn = FakeCheckInRepository()
     private val medicines = FakeMedicines()
     private val readings = FakeReadings()
@@ -147,7 +169,7 @@ class ProfileViewModelTest {
     @Test
     fun `shows checking, then the answer`() = runTest(dispatcher) {
         val viewModel =
-            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn)
+            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn, reminders)
 
         assertEquals(ConnectionState.Checking, viewModel.connection.value)
         advanceUntilIdle()
@@ -155,9 +177,25 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun `the reminder can be changed, and the phone's setting is looked at again`() = runTest(dispatcher) {
+        val viewModel =
+            ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings, checkIn, reminders)
+        assertEquals(true, viewModel.remindersBlocked.value)
+
+        reminders.notify = true
+        viewModel.checkReminders()
+        viewModel.setReminderTime(LocalTime.of(8, 0))
+        viewModel.setReminder(false)
+        advanceUntilIdle()
+
+        assertEquals(false, viewModel.remindersBlocked.value)
+        assertEquals(CheckInReminder(on = false, time = LocalTime.of(8, 0)), viewModel.reminder.value)
+    }
+
+    @Test
     fun `try again checks once more`() = runTest(dispatcher) {
         val server = FakeServer(ServerStatus.Offline)
-        val viewModel = ProfileViewModel(server, session, medicines, readings, checkIn)
+        val viewModel = ProfileViewModel(server, session, medicines, readings, checkIn, reminders)
         advanceUntilIdle()
         server.answer = ServerStatus.Online("0.1.0")
 
@@ -171,7 +209,7 @@ class ProfileViewModelTest {
     @Test
     fun `opening the profile loads the patient, and sign out reaches the session`() = runTest(dispatcher) {
         val viewModel =
-            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn)
+            ProfileViewModel(FakeServer(ServerStatus.Online("0.1.0")), session, medicines, readings, checkIn, reminders)
         advanceUntilIdle()
 
         assertEquals("Test Patient", viewModel.patient.value?.name)
@@ -181,7 +219,8 @@ class ProfileViewModelTest {
 
     @Test
     fun `only a waiting answer, reading or check-in counts as not sent`() = runTest(dispatcher) {
-        val viewModel = ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings, checkIn)
+        val viewModel =
+            ProfileViewModel(FakeServer(ServerStatus.Offline), session, medicines, readings, checkIn, reminders)
         advanceUntilIdle()
         assertEquals(false, viewModel.unsent.value)
 

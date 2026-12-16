@@ -77,5 +77,4 @@ Not tried on the phone: saving a new reading from this tab, and midnight. Both a
 
 ## Not done yet
 
-- The daily check-in reminder.
 - Test medicines on the real server (approval A6) and the real check-in (approval A12).

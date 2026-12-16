@@ -21,6 +21,8 @@ import com.pattacare.patient.core.model.RecordedAnswer
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SessionState
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.reminders.CheckInReminder
+import com.pattacare.patient.core.reminders.CheckInReminderSettings
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
@@ -156,6 +158,24 @@ class FakeMedicines : MedicineRepository {
     override suspend fun undo(doseId: String) = error("not used")
 
     override suspend fun clear() = Unit
+}
+
+/** The reminder settings in memory. [notify]: the phone allows notifications. */
+class FakeReminders(var notify: Boolean = false) : CheckInReminderSettings {
+    override val choice = MutableStateFlow(CheckInReminder())
+    private var asked = false
+
+    override fun canNotify() = notify
+
+    override suspend fun setOn(on: Boolean) = choice.update { it.copy(on = on) }
+
+    override suspend fun setTime(time: LocalTime) = choice.update { it.copy(time = time) }
+
+    override fun asked() = asked
+
+    override fun markAsked() {
+        asked = true
+    }
 }
 
 class FakeSession : SessionRepository {

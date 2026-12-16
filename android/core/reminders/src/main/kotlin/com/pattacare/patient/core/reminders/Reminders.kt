@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Clock
-import java.time.Duration
 import java.time.format.DateTimeFormatter
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -91,22 +90,8 @@ constructor(
 
     fun cancelReminder(doseId: String) = notifications.cancel(notificationId(doseId))
 
-    private fun setAlarm(atMillis: Long?) {
-        val intent = PendingIntent.getBroadcast(
-            context,
-            0,
-            Intent(context, ReminderAlarmReceiver::class.java),
-            IMMUTABLE,
-        )
-        alarms.cancel(intent)
-        if (atMillis == null) return
-        if (canRemindOnTime()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, intent)
-        } else {
-            // Android allows a window of at least 10 minutes without the permission.
-            alarms.setWindow(AlarmManager.RTC_WAKEUP, atMillis, WINDOW.toMillis(), intent)
-        }
-    }
+    private fun setAlarm(atMillis: Long?) =
+        context.setReminderAlarm(ReminderAlarmReceiver::class.java, atMillis, canRemindOnTime())
 
     private fun show(reminder: PlannedReminder, zone: java.time.ZoneId) {
         ensureChannel()
@@ -145,7 +130,7 @@ constructor(
                 .setWhen(reminder.at.toEpochMilli())
                 .setShowWhen(true)
                 .setAutoCancel(true)
-                .setContentIntent(openApp(id))
+                .setContentIntent(context.openAppIntent(id, OPEN_MEDICINES))
                 .addAction(
                     0,
                     context.getString(R.string.reminders_action_taken),
@@ -162,20 +147,6 @@ constructor(
         } catch (_: SecurityException) {
             // Notifications were turned off at this very moment; the screen shows a banner.
         }
-    }
-
-    private fun openApp(requestCode: Int): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        launch.putExtra(
-            EXTRA_OPEN,
-            OPEN_MEDICINES,
-        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        return PendingIntent.getActivity(
-            context,
-            requestCode,
-            launch,
-            IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
     }
 
     private fun answerIntent(doseId: String, answer: DoseAnswer, notificationId: Int): PendingIntent {
@@ -216,11 +187,11 @@ constructor(
         /** Put on the app's start intent when a reminder is tapped. */
         const val EXTRA_OPEN = "open"
         const val OPEN_MEDICINES = "medicines"
+        const val OPEN_CHECK_IN = "check_in"
 
         private const val SHOWN_FILE = "reminders_shown"
         private const val SHOWN_KEYS = "keys"
         private const val IMMUTABLE = PendingIntent.FLAG_IMMUTABLE
-        private val WINDOW: Duration = Duration.ofMinutes(10)
         private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
         /** One notification per dose: the second reminder replaces the first. */

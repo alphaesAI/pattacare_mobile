@@ -21,6 +21,7 @@ import com.pattacare.patient.core.model.ReadingValues
 import com.pattacare.patient.core.model.RecordedAnswer
 import com.pattacare.patient.core.model.Sending
 import com.pattacare.patient.core.model.SkipReason
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.time.Clock
@@ -99,7 +100,16 @@ class FakeCheckInRepository : CheckInRepository {
     override val onPhone = MutableStateFlow<CheckInToday?>(null)
     var cleared = false
 
-    override suspend fun today() = error("not used")
+    /** What the backend says, and how often it was asked. */
+    var atHospital: CheckInToday = CheckInToday.NoInternet
+    var asked = 0
+    var slow = false
+
+    override suspend fun today(): CheckInToday {
+        asked++
+        if (slow) awaitCancellation()
+        return atHospital
+    }
 
     override suspend fun answer(question: CheckInStep.Question, answer: CheckInAnswer) = error("not used")
 

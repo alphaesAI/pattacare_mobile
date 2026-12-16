@@ -1,5 +1,8 @@
 package com.pattacare.patient.ui.profile
 
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -32,6 +36,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pattacare.patient.BuildConfig
 import com.pattacare.patient.R
@@ -46,13 +52,26 @@ import com.pattacare.patient.core.designsystem.component.SecondaryButton
 import com.pattacare.patient.core.designsystem.theme.LocalExtraColors
 import com.pattacare.patient.core.model.Patient
 import com.pattacare.patient.core.model.ServerStatus
+import com.pattacare.patient.core.reminders.CheckInReminder
 
 @Composable
 fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val patient by viewModel.patient.collectAsStateWithLifecycle()
     val unsent by viewModel.unsent.collectAsStateWithLifecycle()
+    val reminder by viewModel.reminder.collectAsStateWithLifecycle()
+    val blocked by viewModel.remindersBlocked.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.checkReminders() }
     ProfileContent(
+        reminder = reminder,
+        remindersBlocked = blocked,
+        reminderActions =
+        ReminderActions(
+            onSwitch = viewModel::setReminder,
+            onTime = viewModel::setReminderTime,
+            onPhoneSettings = context::openNotificationSettings,
+        ),
         patient = patient,
         connection = connection,
         unsent = unsent,
@@ -60,6 +79,12 @@ fun ProfileScreen(viewModel: ProfileViewModel = hiltViewModel()) {
         onSignOut = viewModel::signOut,
     )
 }
+
+private fun Context.openNotificationSettings() = startActivity(
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+)
 
 @Composable
 fun ProfileContent(
@@ -69,6 +94,9 @@ fun ProfileContent(
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
     unsent: Boolean = false,
+    reminder: CheckInReminder = CheckInReminder(),
+    remindersBlocked: Boolean = false,
+    reminderActions: ReminderActions = ReminderActions(),
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -85,6 +113,7 @@ fun ProfileContent(
             )
         }
         if (patient != null) PatientCard(patient)
+        CheckInReminderCard(reminder, remindersBlocked, reminderActions)
         FormCard {
             InfoRow(stringResource(R.string.profile_app_version_label), BuildConfig.VERSION_NAME)
             ConnectionRow(connection, onRetry)

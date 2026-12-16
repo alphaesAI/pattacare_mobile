@@ -18,6 +18,8 @@ import kotlinx.coroutines.launch
 internal interface ReminderEntryPoint {
     fun reminders(): Reminders
 
+    fun checkInReminders(): CheckInReminders
+
     fun repository(): MedicineRepository
 
     fun work(): BackgroundWork
@@ -47,6 +49,11 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) = inBackground(context) { it.reminders().update() }
 }
 
+/** The alarm of the check-in reminder rang. */
+class CheckInAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) = inBackground(context) { it.checkInReminders().update() }
+}
+
 /** Taken or Skip on a reminder. Saved on the phone first, so it works without internet. */
 class ReminderActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
@@ -70,7 +77,10 @@ class RescheduleReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // Only the system events this receiver is for, whatever else might arrive.
         if (intent.action !in EVENTS) return
-        inBackground(context) { it.reminders().update() }
+        inBackground(context) {
+            it.reminders().update()
+            it.checkInReminders().update()
+        }
     }
 
     private companion object {

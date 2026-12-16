@@ -64,4 +64,7 @@ constructor(
 interface ReminderModule {
     @Binds
     fun reminderSettings(settings: DefaultReminderSettings): ReminderSettings
+
+    @Binds
+    fun checkInReminderSettings(reminders: CheckInReminders): CheckInReminderSettings
 }

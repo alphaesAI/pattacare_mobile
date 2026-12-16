@@ -78,6 +78,34 @@ class ScreensTest {
     private fun gone(text: String) = compose.onAllNodesWithText(text, substring = true).assertCountEquals(0)
 
     @Test
+    fun `after sending, the patient can ask for a reminder`() {
+        val answers = mutableListOf<Boolean>()
+        show(
+            uiState(CheckInPage.Received("Received.")).copy(reminder = ReminderQuestion.ASK),
+            CheckInActions(onRemind = { answers += it }),
+        )
+
+        compose.onNodeWithText("Once a day at 10:00. You can change it in Profile.").assertIsDisplayed()
+        compose.onNodeWithText("Yes, remind me").performClick()
+        compose.onNodeWithText("No").performClick()
+        assertEquals(listOf(true, false), answers)
+    }
+
+    @Test
+    fun `after the answer it says what happens, and without a question nothing is shown`() {
+        var state by mutableStateOf(uiState(CheckInPage.Received("Received.")))
+        compose.setContent { PattacareTheme { CheckInContent(state, CheckInActions()) } }
+
+        gone("remind")
+        state = state.copy(reminder = ReminderQuestion.ON)
+        compose.onNodeWithText("Reminder is on").assertIsDisplayed()
+        state = state.copy(reminder = ReminderQuestion.OFF)
+        compose.onNodeWithText("No reminder").assertIsDisplayed()
+        state = state.copy(reminder = ReminderQuestion.BLOCKED)
+        compose.onNodeWithText("Your phone does not allow reminders").assertIsDisplayed()
+    }
+
+    @Test
     fun `the start greets, shows the day and says not to wait`() {
         show(uiState(CheckInPage.Home, emptyMap()))
 

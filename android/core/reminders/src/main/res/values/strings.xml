@@ -10,4 +10,20 @@
     <string name="reminders_reminder_public_text">Unlock to see which one</string>
     <string name="reminders_action_taken">Taken</string>
     <string name="reminders_action_skip">Skip</string>
+
+    <string name="reminders_checkin_channel_name">Check‑in reminders</string>
+    <string name="reminders_checkin_channel_description">Once a day when a check‑in is waiting, and once more if it is not sent.</string>
+    <string name="reminders_checkin_public_title">You have a reminder</string>
+    <string name="reminders_checkin_public_text">Unlock to see it</string>
+    <string name="reminders_checkin_ready_title">Your check‑in for today is ready</string>
+    <string name="reminders_checkin_ready_text">It takes a few minutes.</string>
+    <string name="reminders_checkin_waiting_title">Your check‑in is still waiting</string>
+    <string name="reminders_checkin_waiting_text">You can do it until midnight.</string>
+    <string name="reminders_checkin_continue_title">Your check‑in is not sent yet</string>
+    <string name="reminders_checkin_continue_text">Your answers are saved. Finish and send them today.</string>
+    <string name="reminders_checkin_unsure_title">Time for your daily check‑in</string>
+    <string name="reminders_checkin_unsure_text">You may need internet to start.</string>
+    <string name="reminders_checkin_start">Start check‑in</string>
+    <string name="reminders_checkin_continue">Continue check‑in</string>
+    <string name="reminders_checkin_open">Open check‑in</string>
 </resources>

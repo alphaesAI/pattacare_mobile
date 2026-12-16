@@ -91,4 +91,14 @@
     <string name="checkin_thank_you_plain">Thank you</string>
     <string name="checkin_received_title">Do not wait for an answer in the app</string>
     <string name="checkin_finish">Done</string>
+
+    <string name="checkin_remind_title">Remind you tomorrow?</string>
+    <string name="checkin_remind_body">Once a day at %1$s. You can change it in Profile.</string>
+    <string name="checkin_remind_yes">Yes, remind me</string>
+    <string name="checkin_remind_no">No</string>
+    <string name="checkin_remind_on">Reminder is on</string>
+    <string name="checkin_remind_on_body">Once a day at %1$s, when a check‑in is waiting.</string>
+    <string name="checkin_remind_off">No reminder</string>
+    <string name="checkin_remind_blocked">Your phone does not allow reminders</string>
+    <string name="checkin_remind_off_body">You can turn it on later in Profile.</string>
 </resources>

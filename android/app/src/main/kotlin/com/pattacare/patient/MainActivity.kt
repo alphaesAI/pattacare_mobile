@@ -15,14 +15,15 @@ import com.pattacare.patient.core.model.SessionState
 import com.pattacare.patient.core.reminders.Reminders
 import com.pattacare.patient.feature.signin.SignedOutFlow
 import com.pattacare.patient.navigation.PattacareApp
+import com.pattacare.patient.navigation.ReminderTap
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val root: RootViewModel by viewModels()
 
-    /** Set when a medicine reminder was tapped: the Medicines tab opens. */
-    private val openMedicines = mutableStateOf(false)
+    /** Set when a reminder was tapped: its tab opens. */
+    private val opened = mutableStateOf<ReminderTap?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // The splash stays until the app knows whether the patient is signed in, so the sign-in
@@ -31,7 +32,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val phone = BuildConfig.HOSPITAL_PHONE.ifBlank { null }
-        readOpenRequest(intent)
+        // Not again when the phone is turned, or the app is opened from the recent apps.
+        val again = savedInstanceState != null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (!again) readOpenRequest(intent)
         setContent {
             PattacareTheme {
                 val session by root.session.collectAsStateWithLifecycle()
@@ -41,7 +44,7 @@ class MainActivity : ComponentActivity() {
                     is SessionState.SignedOut -> SignedOutFlow(expired = current.expired, hospitalPhone = phone)
 
                     SessionState.SignedIn ->
-                        PattacareApp(openMedicines = openMedicines.value, onOpened = { openMedicines.value = false })
+                        PattacareApp(reminderTap = opened.value, onOpened = { opened.value = null })
                 }
             }
         }
@@ -53,6 +56,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun readOpenRequest(intent: Intent?) {
-        if (intent?.getStringExtra(Reminders.EXTRA_OPEN) == Reminders.OPEN_MEDICINES) openMedicines.value = true
+        when (intent?.getStringExtra(Reminders.EXTRA_OPEN)) {
+            Reminders.OPEN_MEDICINES -> opened.value = ReminderTap.MEDICINES
+            Reminders.OPEN_CHECK_IN -> opened.value = ReminderTap.CHECK_IN
+        }
     }
 }

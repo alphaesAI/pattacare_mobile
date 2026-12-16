@@ -7,6 +7,7 @@ import com.pattacare.patient.core.model.CheckInAnswer
 import com.pattacare.patient.core.model.CheckInStep
 import com.pattacare.patient.core.model.DoseAnswer
 import com.pattacare.patient.core.model.SkipReason
+import com.pattacare.patient.core.reminders.CheckInReminder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.update
@@ -31,6 +32,7 @@ class CheckInViewModelTest {
     private val repository = FakeRepository()
     private val medicines = FakeMedicines()
     private val session = FakeSession()
+    private val reminders = FakeReminders()
 
     @Before
     fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -39,7 +41,9 @@ class CheckInViewModelTest {
     fun reset() = Dispatchers.resetMain()
 
     private fun viewModel() =
-        CheckInViewModel(repository, medicines, session, Clock.fixed(NOW, ZoneOffset.UTC)).also { it.refresh() }
+        CheckInViewModel(repository, medicines, session, Clock.fixed(NOW, ZoneOffset.UTC), reminders).also {
+            it.refresh()
+        }
 
     private val CheckInViewModel.now get() = state.value
 
@@ -80,7 +84,7 @@ class CheckInViewModelTest {
 
     @Test
     fun `Start on the Today tab opens the first question, also before this tab was opened`() = runTest {
-        val vm = CheckInViewModel(repository, medicines, session, Clock.fixed(NOW, ZoneOffset.UTC))
+        val vm = CheckInViewModel(repository, medicines, session, Clock.fixed(NOW, ZoneOffset.UTC), reminders)
         vm.startNow()
 
         assertEquals(CheckInPage.Step(0), vm.now.page)
@@ -108,6 +112,50 @@ class CheckInViewModelTest {
 
         assertEquals(CheckInPage.Home, vm.now.page)
         assertEquals(CheckInToday.NoInternet, vm.now.today)
+    }
+
+    @Test
+    fun `asks about the reminder once, only when the phone does not allow it yet`() = runTest {
+        reminders.notify = true
+        atReview().run {
+            send()
+            assertEquals(ReminderQuestion.NONE, now.reminder)
+        }
+
+        reminders.notify = false
+        reminders.choice.value = CheckInReminder(on = false)
+        atReview().run {
+            send()
+            assertEquals(ReminderQuestion.NONE, now.reminder)
+        }
+
+        reminders.choice.value = CheckInReminder()
+        atReview().run {
+            send()
+            assertEquals(ReminderQuestion.ASK, now.reminder)
+            remind(yes = false)
+            assertEquals(ReminderQuestion.OFF, now.reminder)
+        }
+        assertFalse(reminders.choice.value.on)
+
+        reminders.choice.value = CheckInReminder()
+        atReview().run {
+            send()
+            assertEquals(ReminderQuestion.NONE, now.reminder)
+        }
+    }
+
+    @Test
+    fun `yes turns the reminder on, or says that the phone does not allow it`() = runTest {
+        val vm = atReview()
+        vm.send()
+        vm.remind(yes = true)
+        assertEquals(ReminderQuestion.BLOCKED, vm.now.reminder)
+
+        reminders.notify = true
+        vm.remind(yes = true)
+        assertEquals(ReminderQuestion.ON, vm.now.reminder)
+        assertTrue(reminders.choice.value.on)
     }
 
     @Test

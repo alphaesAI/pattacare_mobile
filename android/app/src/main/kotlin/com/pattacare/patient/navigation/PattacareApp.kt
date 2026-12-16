@@ -32,12 +32,15 @@ import com.pattacare.patient.ui.profile.ProfileScreen
 class TabFrame(
     /** Hides the bottom bar. */
     val onFullScreen: (Boolean) -> Unit,
-    /** The tab was opened with a button on the Today tab, and goes straight to that action. */
+    /** The tab was opened with a button on the Today tab or a reminder, and goes straight to that action. */
     val startNow: Boolean,
     val onStarted: () -> Unit,
 )
 
-/** What a button on the Today tab asks another tab to do. */
+/** The reminder that was tapped. */
+enum class ReminderTap { MEDICINES, CHECK_IN }
+
+/** What a button on the Today tab, or a reminder, asks another tab to do. */
 private enum class Shortcut { CHECK_IN, ADD_READING }
 
 /** The app's frame: the five screens and the bottom bar that moves between them. */
@@ -51,16 +54,10 @@ fun PattacareApp(
         { ReadingsEntry(it.onFullScreen, addNow = it.startNow, onAdding = it.onStarted) },
     checkIn: @Composable (TabFrame) -> Unit =
         { CheckInEntry(it.onFullScreen, startNow = it.startNow, onStarted = it.onStarted) },
-    openMedicines: Boolean = false,
+    reminderTap: ReminderTap? = null,
     onOpened: () -> Unit = {},
 ) {
     val navController = rememberNavController()
-    LaunchedEffect(openMedicines) {
-        if (openMedicines) {
-            navController.navigate(MedicinesRoute) { launchSingleTop = true }
-            onOpened()
-        }
-    }
     val backStackEntry by navController.currentBackStackEntryAsState()
     val current = backStackEntry?.destination
     var fullScreen by remember { mutableStateOf(false) }
@@ -70,6 +67,20 @@ fun PattacareApp(
         popUpTo(navController.graph.findStartDestination().id) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+
+    fun openCheckIn() {
+        shortcut = Shortcut.CHECK_IN
+        open(CheckInRoute)
+    }
+
+    LaunchedEffect(reminderTap) {
+        when (reminderTap) {
+            ReminderTap.MEDICINES -> navController.navigate(MedicinesRoute) { launchSingleTop = true }
+            ReminderTap.CHECK_IN -> openCheckIn()
+            null -> return@LaunchedEffect
+        }
+        onOpened()
     }
 
     fun frame(mine: Shortcut) = TabFrame({ fullScreen = it }, shortcut == mine) { shortcut = null }
@@ -100,10 +111,7 @@ fun PattacareApp(
             composable<TodayRoute> {
                 today(
                     { open(MedicinesRoute) },
-                    {
-                        shortcut = Shortcut.CHECK_IN
-                        open(CheckInRoute)
-                    },
+                    ::openCheckIn,
                     {
                         shortcut = Shortcut.ADD_READING
                         open(ReadingsRoute)

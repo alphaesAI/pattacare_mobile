@@ -19,6 +19,19 @@
     <string name="sign_out_title">Sign out of Pattacare?</string>
     <string name="sign_out_unsent_title">Some readings or answers are not sent yet</string>
     <string name="sign_out_unsent_body">They will be lost if you sign out now.</string>
-    <string name="sign_out_body">Medicine reminders on this phone will stop until you sign in again.</string>
+    <string name="sign_out_body">Reminders on this phone will stop until you sign in again.</string>
     <string name="stay_signed_in">Stay signed in</string>
+
+    <string name="checkin_reminder_title">Check‑in reminder</string>
+    <string name="checkin_reminder_on">Once a day, when a check‑in is waiting</string>
+    <string name="checkin_reminder_off">Off. You can still use the Check‑in tab.</string>
+    <string name="checkin_reminder_time">Time</string>
+    <string name="checkin_reminder_change">Change</string>
+    <string name="checkin_reminder_second">If the check‑in is not sent by %1$s, we remind you once more.</string>
+    <string name="checkin_reminder_when">When should we remind you?</string>
+    <string name="checkin_reminder_save">Save</string>
+    <string name="checkin_reminder_cancel">Cancel</string>
+    <string name="checkin_reminder_blocked_title">Notifications are off</string>
+    <string name="checkin_reminder_blocked_body">Your phone does not let Pattacare show reminders.</string>
+    <string name="checkin_reminder_settings">Open phone settings</string>
 </resources>

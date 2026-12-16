@@ -15,6 +15,9 @@
             android:name=".ReminderAlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".CheckInAlarmReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".ReminderActionReceiver"
             android:exported="false" />
         <receiver

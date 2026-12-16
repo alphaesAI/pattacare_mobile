@@ -34,6 +34,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowAlarmManager
 import java.time.Instant
+import java.time.LocalTime
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
@@ -93,13 +94,16 @@ class ReminderCoordinatorTest {
     @Test
     fun `signed in sets the reminders, and sign-out removes everything`() = runTest {
         val session = FakeSession(SessionState.Loading)
+        val reminders = Reminders(context, repository, clock)
+        val checkInReminders = CheckInReminders(context, checkIn, repository, reminders, clock)
         val coordinator =
             ReminderCoordinator(
                 session,
                 repository,
                 readings,
                 checkIn,
-                Reminders(context, repository, clock),
+                reminders,
+                checkInReminders,
                 BackgroundWork(context),
                 backgroundScope.plus(UnconfinedTestDispatcher(testScheduler)),
             )
@@ -112,6 +116,9 @@ class ReminderCoordinatorTest {
 
         session.state.value = SessionState.SignedIn
         assertNotNull(alarms.peekNextScheduledAlarm())
+        // The next dose, and the next check-in reminder.
+        assertEquals(2, alarms.scheduledAlarms.size)
+        checkInReminders.setTime(LocalTime.of(8, 0))
 
         assertTrue(sendingReadings().isEmpty())
         readings.snapshot.value = ReadingsSnapshot(listOf(waitingReading))
@@ -123,5 +130,7 @@ class ReminderCoordinatorTest {
         assertTrue(checkIn.cleared)
         assertTrue(repository.cleared)
         assertNull(alarms.peekNextScheduledAlarm())
+        // The next patient on this phone starts with the usual time.
+        assertEquals(CheckInReminder(), checkInReminders.choice.value)
     }
 }

@@ -1,5 +1,9 @@
 package com.pattacare.patient.feature.checkin
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -22,11 +26,13 @@ data class CheckInActions(
     val onChange: (Int) -> Unit = {},
     val onSend: () -> Unit = {},
     val onFinish: () -> Unit = {},
+    val onRemind: (Boolean) -> Unit = {},
 )
 
 /**
  * The Check-in tab. [onFullScreen] hides the bottom bar while the patient answers, so a tap on the
- * bar cannot end the check-in half way. [startNow]: opened with "Start" on the Today tab.
+ * bar cannot end the check-in half way. [startNow]: opened with "Start" on the Today tab
+ * or with a reminder.
  */
 @Composable
 fun CheckInEntry(
@@ -52,6 +58,9 @@ fun CheckInEntry(
     LaunchedEffect(home) { setFullScreen(!home) }
     DisposableEffect(Unit) { onDispose { setFullScreen(false) } }
 
+    val askPhone =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.remind(yes = true) }
+
     CheckInContent(
         state,
         CheckInActions(
@@ -64,6 +73,13 @@ fun CheckInEntry(
             onChange = viewModel::change,
             onSend = viewModel::send,
             onFinish = viewModel::finish,
+            onRemind = { yes ->
+                if (yes && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    askPhone.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    viewModel.remind(yes)
+                }
+            },
         ),
         modifier,
     )
